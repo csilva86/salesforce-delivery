@@ -252,3 +252,15 @@ def test_a_link_inside_requisitos_cannot_reach_a_sealed_folder(env):
                                  "py -3 scripts\\restore.py acme solution-design.json"])
 def test_reading_and_restoring_real_text_is_human_only(env, cmd):
     blocked(env, "Bash", "G2", command=cmd)
+
+
+@pytest.mark.parametrize("cmd", ["python scripts/extract.py plan", "python scripts/extract.py plan --force",
+                                 "python scripts/extract.py check", "python scripts/extract.py finalize",
+                                 "python scripts/extract.py score --expected examples/avaliacao/extracao-esperada.json"])
+def test_the_conductor_runs_the_extraction_scripts(env, cmd):
+    allowed(env, "Bash", command=cmd)
+
+
+def test_extractors_write_their_results(env):
+    allowed(env, "Write", file_path=str(env["acme"] / "requisitos" / "extraction" / "batch-01.result.json"))
+    allowed(env, "Read", file_path=str(env["acme"] / "requisitos" / "extraction" / "batch-01.json"))

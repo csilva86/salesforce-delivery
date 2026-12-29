@@ -9,12 +9,12 @@ the least privilege it needs, and stops at four points for a person to decide.
 > model sees only anonymised text, and nothing starts before the client authorises AI processing.
 > This repository holds only code, schemas, tests and a fictitious example.
 
-**Status:** M1.1 (OCR) is complete: scanned pdfs are read on the machine, misread names are still
-caught, and low-confidence chunks wait for the consultant. With M1, docx, pdf, xlsx and md become
-anonymised chunks, the consultant reviews what still looks like a name and approves, and
-`restore.py` puts the real names back for the client ([docs/anonymisation.md](docs/anonymisation.md)).
-M0 laid the foundation: guardrail hook, client workspace with the authorisation gate and the six
-contracts between the engines. The agents arrive from M2.
+**Status:** M2 (extraction and consolidation) is complete: `/extract` runs one `req-extractor`
+(Haiku) per batch of anonymised chunks in parallel, then one `req-consolidator` (Sonnet), and
+scripts check every step: no chunk dropped silently, no source lost, no invented name
+([docs/extraction.md](docs/extraction.md)). Before it, M1 and M1.1 read docx, pdf (OCR included),
+xlsx and md into anonymised chunks that the consultant approves
+([docs/anonymisation.md](docs/anonymisation.md)), and M0 laid the guardrails and the contracts.
 
 ## How it works
 
@@ -102,7 +102,7 @@ A real client starts with [docs/setup.md](docs/setup.md).
 - [x] M0 · Foundation: hook, client workspace with the G3 gate, six contracts, fictitious example, CI
 - [x] M1 · Reading and anonymisation: docx, pdf with text, xlsx and md into chunks; local map; review; restoring names
 - [x] M1.1 · OCR: scanned pdfs read on the machine, misreads caught, low-confidence chunks reviewed by the consultant
-- [ ] M2 · Extraction and consolidation: `req-extractor` in parallel, `req-consolidator`, questions
+- [x] M2 · Extraction and consolidation: `req-extractor` in parallel, `req-consolidator`, conflicts and questions, evaluation set
 - [ ] M3 · Catalog and design: feature catalog, architect, decider, reviewer, `requirements.yaml`
 - [ ] M4 · End to end: `/delivery`, the engines pinned by tag, the pipeline's client mode
 - [ ] M5 · Models and cost: evaluation set, model per agent, batch size, cost cap

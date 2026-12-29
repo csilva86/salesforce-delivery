@@ -15,7 +15,7 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from delivery.contracts import CONTRACTS, SCHEMA_DIR, errors, origin_of_gap, rules, trace, validate  # noqa: E402
+from delivery.contracts import CONTRACTS, INTERNAL, SCHEMA_DIR, errors, origin_of_gap, rules, trace, validate  # noqa: E402
 
 EXAMPLE = ROOT / "examples" / "exemplo-biblioteca"
 
@@ -26,7 +26,7 @@ def example_files():
 
 def test_every_contract_has_a_valid_schema():
     names = {p.name for p in SCHEMA_DIR.glob("*.schema.json")}
-    assert names == set(CONTRACTS.values())
+    assert names == set(CONTRACTS.values()) | set(INTERNAL.values())
     for name in names:
         schema = json.loads((SCHEMA_DIR / name).read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
