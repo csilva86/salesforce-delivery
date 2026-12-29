@@ -1,7 +1,9 @@
 """Read a requirements document into segments: text plus where it came from.
 
-Formats in M1: docx, pdf with a text layer, xlsx and md. A scanned pdf (no
-text layer) is refused with a clear message; OCR arrives in M1.1.
+Formats: docx, pdf, xlsx and md. A pdf page without a text layer (scanned) is
+read by OCR on this machine (M1.1): Tesseract, Portuguese and English, with the
+page rendered in memory and passed on stdin, so no image of the client's
+document is ever written to disk. Each OCR paragraph keeps its confidence.
 
 A segment is one paragraph, one table row or one spreadsheet row, with its
 section (the last heading seen), page or sheet and row. Segments are later
@@ -10,13 +12,24 @@ grouped into chunks (`to_chunks`) after anonymisation.
 
 from __future__ import annotations
 
+import io
+import os
 import re
+import shutil
+import subprocess
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 SUPPORTED = {".docx": "docx", ".pdf": "pdf", ".xlsx": "xlsx", ".md": "md"}
 MAX_CHUNK_CHARS = 1200
-MIN_PDF_CHARS_PER_PAGE = 20  # below this on every page, the pdf is treated as scanned
+MIN_PDF_CHARS_PER_PAGE = 20  # below this, a page is treated as scanned and goes to OCR
+OCR_LANGUAGES = ("por", "eng")
+OCR_DPI = 300
+OCR_TIMEOUT = 180
+LOW_CONFIDENCE = 0.80  # an OCR chunk below this is reviewed by the consultant before any agent
+WINDOWS_TESSERACT = (r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+                     os.path.expandvars(r"%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe"))
 
 
 class ReadError(Exception):
@@ -30,6 +43,7 @@ class Segment:
     page: int | None = None
     sheet: str | None = None
     row: int | None = None
+    ocr_confidence: float | None = None
 
 
 def clean(text: str) -> str:
@@ -94,16 +108,32 @@ def read_docx(path: Path) -> list[Segment]:
     return out
 
 
+HEADING = re.compile(r"^\d+(\.\d+)*\.?\s+\S")
+
+
+def is_heading(line: str) -> bool:
+    """A short numbered line ("2. Empréstimos", "3.1 Acesso") starts a new section."""
+    return bool(HEADING.match(line)) and len(line) <= 80 and not line.endswith(".")
+
+
 def read_pdf(path: Path) -> list[Segment]:
     from pypdf import PdfReader
 
     reader = PdfReader(str(path))
     pages = [(i, page.extract_text() or "") for i, page in enumerate(reader.pages, start=1)]
-    if not pages or all(len(clean(t)) < MIN_PDF_CHARS_PER_PAGE for _, t in pages):
-        raise ReadError("This pdf has no text layer (scanned). OCR arrives in M1.1; until then, "
-                        "ask the client for the docx or a pdf exported from the editor.")
+    if not pages:
+        raise ReadError(f"{path.name}: no pages.")
+    scanned = [n for n, text in pages if len(clean(text)) < MIN_PDF_CHARS_PER_PAGE]
+    ocr = ocr_pdf_pages(path, scanned) if scanned else {}
     out, section = [], "Documento"
     for number, text in pages:
+        if number in ocr:
+            for para, conf in ocr[number]:
+                if is_heading(para):
+                    section = para
+                    continue
+                out.append(Segment(para, section, page=number, ocr_confidence=conf))
+            continue
         para: list[str] = []
 
         def flush():
@@ -116,8 +146,7 @@ def read_pdf(path: Path) -> list[Segment]:
             if not line:
                 flush()
                 continue
-            # A short numbered line ("2. Empréstimos", "3.1 Acesso") starts a new section.
-            if re.match(r"^\d+(\.\d+)*\.?\s+\S", line) and len(line) <= 80 and not line.endswith("."):
+            if is_heading(line):
                 flush()
                 section = line
                 continue
@@ -126,6 +155,95 @@ def read_pdf(path: Path) -> list[Segment]:
                 flush()
         flush()
     return [s for s in out if s.text]
+
+
+# --- OCR (M1.1) ---------------------------------------------------------------------
+
+
+def find_tesseract() -> str | None:
+    """DELIVERY_TESSERACT, then PATH, then the usual Windows install folders."""
+    candidates = [os.environ.get("DELIVERY_TESSERACT"), shutil.which("tesseract"), *WINDOWS_TESSERACT]
+    return next((c for c in candidates if c and Path(c).is_file()), None)
+
+
+@lru_cache(maxsize=4)
+def tesseract_languages(exe: str) -> frozenset[str]:
+    res = subprocess.run([exe, "--list-langs"], capture_output=True, timeout=60)
+    lines = (res.stdout or res.stderr).decode("utf-8", "replace").splitlines()
+    return frozenset(line.strip() for line in lines[1:] if line.strip())
+
+
+def require_tesseract() -> str:
+    exe = find_tesseract()
+    if exe is None:
+        raise ReadError("This pdf is scanned and needs OCR, but Tesseract was not found. Install it "
+                        "(docs/setup.md, step 7) or set DELIVERY_TESSERACT to tesseract.exe.")
+    missing = [lang for lang in OCR_LANGUAGES if lang not in tesseract_languages(exe)]
+    if missing:
+        raise ReadError(f"Tesseract has no language data for {', '.join(missing)}: add "
+                        f"{', '.join(m + '.traineddata' for m in missing)} to its tessdata folder (docs/setup.md, step 7).")
+    return exe
+
+
+def ocr_png(png: bytes, exe: str) -> list[tuple[str, float]]:
+    """Paragraphs and their mean word confidence (0-1) from Tesseract's TSV, image on stdin."""
+    res = subprocess.run([exe, "stdin", "stdout", "-l", "+".join(OCR_LANGUAGES), "--dpi", str(OCR_DPI), "tsv"],
+                         input=png, capture_output=True, timeout=OCR_TIMEOUT)
+    if res.returncode != 0:
+        raise ReadError(f"Tesseract failed: {res.stderr.decode('utf-8', 'replace').strip()[:300]}")
+    return parse_tsv(res.stdout.decode("utf-8", "replace"))
+
+
+def parse_tsv(tsv: str) -> list[tuple[str, float]]:
+    paragraphs: dict[tuple[int, int], list[tuple[int, str, float]]] = {}
+    for line in tsv.splitlines()[1:]:
+        cols = line.split("\t")
+        if len(cols) < 12 or cols[0] != "5":
+            continue
+        word, conf = cols[11].strip(), float(cols[10])
+        if not word or conf < 0:
+            continue
+        key = (int(cols[2]), int(cols[3]))
+        paragraphs.setdefault(key, []).append((int(cols[4]), word, conf))
+    out = []
+    for key in sorted(paragraphs):
+        words = paragraphs[key]
+        lines: dict[int, list[str]] = {}
+        for line_no, word, _ in words:
+            lines.setdefault(line_no, []).append(word)
+        # A heading on its own line inside a block becomes its own paragraph.
+        current: list[str] = []
+        confs = [c for _, _, c in words]
+        mean = round(sum(confs) / len(confs) / 100, 3)
+        for line_no in sorted(lines):
+            text = " ".join(lines[line_no])
+            if is_heading(text):
+                if current:
+                    out.append((clean(" ".join(current)), mean))
+                    current = []
+                out.append((text, mean))
+            else:
+                current.append(text)
+        if current:
+            out.append((clean(" ".join(current)), mean))
+    return out
+
+
+def ocr_pdf_pages(path: Path, numbers: list[int]) -> dict[int, list[tuple[str, float]]]:
+    import pypdfium2 as pdfium
+
+    exe = require_tesseract()
+    pdf = pdfium.PdfDocument(str(path))
+    try:
+        out = {}
+        for n in numbers:
+            image = pdf[n - 1].render(scale=OCR_DPI / 72).to_pil().convert("L")
+            buf = io.BytesIO()
+            image.save(buf, format="PNG")
+            out[n] = ocr_png(buf.getvalue(), exe)
+        return out
+    finally:
+        pdf.close()
 
 
 def read_xlsx(path: Path) -> list[Segment]:
@@ -199,6 +317,8 @@ def to_chunks(segments: list[Segment]) -> list[dict]:
                 chunk["sheet"] = seg.sheet
             if seg.row is not None:
                 chunk["row"] = seg.row
+            if seg.ocr_confidence is not None:
+                chunk["ocr_confidence"] = seg.ocr_confidence
             chunks.append(chunk)
     if len(chunks) > 9999:
         raise ReadError("more than 9999 chunks; split the document.")

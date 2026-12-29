@@ -55,7 +55,7 @@ or org data into commits, PRs, issues or docs.
 .claude/hooks/guard_delivery.py   guardrail hook (tests: tests/test_guard.py)
 .claude/settings.json             hook wiring + deny list
 delivery/contracts.py             schema validation and the traceability chain
-delivery/reader.py                docx, pdf (text), xlsx, md -> segments -> chunks
+delivery/reader.py                docx, pdf (text or OCR), xlsx, md -> segments -> chunks
 delivery/anonymize.py             patterns + client terms -> placeholders; review candidates; restore
 delivery/state.py                 run-state.json: stage and cost
 schemas/v1/                       the six contracts between engines (docs/contracts.md)

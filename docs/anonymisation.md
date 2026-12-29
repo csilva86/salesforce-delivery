@@ -33,8 +33,9 @@ because they open the original document, the map and the real names.
 
 ## What is replaced
 
-1. **Patterns**: URLs, e-mails, CPF and CNPJ (any number of that shape, valid
-   check digits or not) and Brazilian phone numbers.
+1. **Patterns**: URLs and bare domains (public ones such as salesforce.com
+   stay), e-mails, CPF and CNPJ (any number of that shape, valid check digits
+   or not) and Brazilian phone numbers.
 2. **Client terms** from `privado/termos.txt`, one per line:
 
    ```
@@ -57,11 +58,32 @@ The same original always gets the same placeholder, in every chunk.
 | --- | --- | --- |
 | docx | one per paragraph; one per table row (`Header: value; ...`) | the last heading (section); table row |
 | pdf with text | one per paragraph | page; a short numbered line starts a section |
+| pdf scanned (OCR) | one per OCR paragraph | page; confidence |
 | xlsx | one per row, with the first row as headers | sheet and row |
 | md | one per paragraph | the last `#` heading |
 
-A chunk longer than 1,200 characters is split by sentence. A pdf with no text
-layer (scanned) is refused: OCR comes in M1.1.
+A chunk longer than 1,200 characters is split by sentence.
+
+## Scanned pdfs (M1.1)
+
+A pdf page with no text layer goes through OCR on this machine: Tesseract,
+Portuguese and English ([setup.md](setup.md), step 7). The page is rendered at
+300 dpi in memory and passed to Tesseract on stdin, so no image of the client's
+document is written to disk. A document with scanned pages has format
+`pdf-ocr`, and each chunk read by OCR carries its `ocr_confidence` (0 to 1).
+
+OCR misreads characters, and a misread name escapes an exact match. On OCR
+text the anonymiser also:
+
+- catches e-mails whose `@` was read as `O` or `©`, and number-shaped tokens
+  with letters in them (`123.456.78g-00`) as `[NUMERO_n]`;
+- matches a person's first and last names in any case (`mariana.teixeira`);
+- replaces a word one letter off a client term (two letters for words of nine
+  or more): `Te1xeira`, `Rafaei`, `Pinheir0`.
+
+Chunks below 80% confidence are listed in `revisao.md`. `approve` then needs
+`--ocr-reviewed`: you compared each of them with the original. A page that
+gives no text at all stops the reading.
 
 ## Known limits
 
@@ -75,6 +97,6 @@ layer (scanned) is refused: OCR comes in M1.1.
   "Aviso") is not flagged: put it in `termos.txt`.
 
 The fictitious documents in `examples/documentos/` (built by
-`build_examples.py`) are the gate: for docx, pdf, xlsx and md, no name, e-mail,
+`build_examples.py`) are the gate: for docx, pdf, scanned pdf, xlsx and md, no name, e-mail,
 phone, CPF or CNPJ reaches `chunks.json`, and `restore.py` brings back every
 original (`tests/test_ingest.py`).

@@ -124,6 +124,8 @@ def rules(name: str, data: dict) -> list[str]:
                 out.append("anonymization approved, but by or on is empty")
             if review["candidates"]:
                 out.append("anonymization approved with candidates left; each goes to termos.txt or ignorar.txt")
+            if review.get("ocr_low_confidence") and not review.get("ocr_reviewed"):
+                out.append("anonymization approved without reviewing the low-confidence OCR chunks")
         ids = [c["id"] for c in data["chunks"]]
         if len(ids) != len(set(ids)):
             out.append("repeated chunk id")

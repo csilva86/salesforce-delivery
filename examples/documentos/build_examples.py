@@ -3,8 +3,9 @@
 
     python examples/documentos/build_examples.py
 
-Writes requisitos.docx, requisitos.pdf (with a text layer), requisitos.xlsx and
-requisitos.md beside this file. Every name, company, e-mail, phone, CPF and
+Writes requisitos.docx, requisitos.pdf (with a text layer), requisitos.xlsx,
+requisitos.md and requisitos-escaneado.pdf (the same pdf as images only, so it
+needs OCR) beside this file. Every name, company, e-mail, phone, CPF and
 CNPJ is invented; the CPF and CNPJ numbers have invalid check digits on purpose,
 and e-mails use the reserved .example domain.
 """
@@ -86,6 +87,16 @@ def build_pdf() -> None:
     doc.build(story)
 
 
+def build_scanned_pdf() -> None:
+    """requisitos.pdf rendered to images and saved back as a pdf with no text layer."""
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(str(HERE / "requisitos.pdf"))
+    pages = [pdf[i].render(scale=200 / 72).to_pil().convert("L") for i in range(len(pdf))]
+    pdf.close()
+    pages[0].save(str(HERE / "requisitos-escaneado.pdf"), save_all=True, append_images=pages[1:], resolution=200)
+
+
 def build_xlsx() -> None:
     from openpyxl import Workbook
 
@@ -105,5 +116,6 @@ if __name__ == "__main__":
     build_md()
     build_docx()
     build_pdf()
+    build_scanned_pdf()
     build_xlsx()
-    print("Built requisitos.md, .docx, .pdf and .xlsx")
+    print("Built requisitos.md, .docx, .pdf, .xlsx and requisitos-escaneado.pdf")

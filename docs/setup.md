@@ -75,3 +75,20 @@ Put the document in `acme/entrada/` and the client's names in
 python scripts/ingest.py read acme
 python scripts/ingest.py approve acme --by "<your name>"
 ```
+
+## 7. OCR for scanned pdfs (once, only if a client sends one)
+
+A pdf page without a text layer is read by Tesseract on this machine. Install
+it and the Portuguese language data, in a PowerShell **run as administrator**:
+
+```powershell
+winget install -e --id UB-Mannheim.TesseractOCR
+Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_fast/raw/main/por.traineddata" `
+  -OutFile "C:\Program Files\Tesseract-OCR\tessdata\por.traineddata"
+& "C:\Program Files\Tesseract-OCR\tesseract.exe" --list-langs
+```
+
+The last command must list `eng` and `por`. The product finds Tesseract in
+`C:\Program Files\Tesseract-OCR`, on PATH, or wherever `DELIVERY_TESSERACT`
+points. Without it, a scanned pdf is refused with this same instruction, and
+the OCR tests are skipped.
