@@ -9,11 +9,12 @@ the least privilege it needs, and stops at four points for a person to decide.
 > model sees only anonymised text, and nothing starts before the client authorises AI processing.
 > This repository holds only code, schemas, tests and a fictitious example.
 
-**Status:** M1 (reading and anonymisation) is complete: docx, pdf with text, xlsx and md become
+**Status:** M1.1 (OCR) is complete: scanned pdfs are read on the machine, misread names are still
+caught, and low-confidence chunks wait for the consultant. With M1, docx, pdf, xlsx and md become
 anonymised chunks, the consultant reviews what still looks like a name and approves, and
 `restore.py` puts the real names back for the client ([docs/anonymisation.md](docs/anonymisation.md)).
 M0 laid the foundation: guardrail hook, client workspace with the authorisation gate and the six
-contracts between the engines. OCR for scanned pdfs comes in M1.1; the agents arrive from M2.
+contracts between the engines. The agents arrive from M2.
 
 ## How it works
 
@@ -91,7 +92,7 @@ python -m pytest -q
 python scripts/validate_contracts.py --trace examples/exemplo-biblioteca
 ```
 
-`examples/documentos/` has the same fictitious requirements as docx, pdf, xlsx and md, with the
+`examples/documentos/` has the same fictitious requirements as docx, pdf, scanned pdf, xlsx and md, with the
 terms list that anonymises them.
 
 A real client starts with [docs/setup.md](docs/setup.md).
@@ -100,7 +101,7 @@ A real client starts with [docs/setup.md](docs/setup.md).
 
 - [x] M0 · Foundation: hook, client workspace with the G3 gate, six contracts, fictitious example, CI
 - [x] M1 · Reading and anonymisation: docx, pdf with text, xlsx and md into chunks; local map; review; restoring names
-- [ ] M1.1 · OCR: scanned pdfs read on the machine, low-confidence chunks reviewed by the consultant
+- [x] M1.1 · OCR: scanned pdfs read on the machine, misreads caught, low-confidence chunks reviewed by the consultant
 - [ ] M2 · Extraction and consolidation: `req-extractor` in parallel, `req-consolidator`, questions
 - [ ] M3 · Catalog and design: feature catalog, architect, decider, reviewer, `requirements.yaml`
 - [ ] M4 · End to end: `/delivery`, the engines pinned by tag, the pipeline's client mode

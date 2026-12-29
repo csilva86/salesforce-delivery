@@ -24,7 +24,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 CATEGORIES = {"pessoa": "PESSOA", "empresa": "EMPRESA", "produto": "PRODUTO", "local": "LOCAL", "outro": "TERMO"}
-PLACEHOLDER = re.compile(r"\[(PESSOA|EMPRESA|PRODUTO|LOCAL|TERMO|EMAIL|URL|CPF|CNPJ|TELEFONE)_\d+\]")
+PLACEHOLDER = re.compile(r"\[(PESSOA|EMPRESA|PRODUTO|LOCAL|TERMO|EMAIL|URL|CPF|CNPJ|TELEFONE|NUMERO)_\d+\]")
 
 PATTERNS = [
     ("URL", re.compile(r"(?i)\b(?:https?://|www\.)[^\s<>\"')\]]+")),
@@ -32,6 +32,24 @@ PATTERNS = [
     ("CNPJ", re.compile(r"(?<![\d.])\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}(?![\d])")),
     ("CPF", re.compile(r"(?<![\d.])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d])")),
     ("TELEFONE", re.compile(r"(?<![\d])(?:\+?55\s?)?(?:\(\d{2}\)\s?|\d{2}[\s-])9?\d{4}[\s-]?\d{4}(?![\d])")),
+    # A bare domain (pinheiroalto.com.br) names the client as surely as an e-mail. File names are kept.
+    ("URL", re.compile(r"(?i)(?<![\w@.\[])(?:[a-z0-9][a-z0-9-]*\.)+(?!(?:json|ya?ml|md|txt|csv|pdf|docx?|xlsx?|"
+                       r"pptx?|py|js|ts|html?|xml|cls|trigger|png|jpe?g|zip)\b)[a-z]{2,10}(?![\w.-]*\w)")),
+]
+
+# Public domains that say nothing about the client.
+PUBLIC_DOMAINS = re.compile(r"(?i)^(?:[\w-]+\.)*(salesforce\.com|force\.com|salesforce-setup\.com|trailhead\.com|"
+                            r"anthropic\.com|example\.(?:com|org|net))$")
+
+# Extra patterns for OCR text, where characters are misread: "@" read as "O" or "©" (before the
+# patterns above), digits read as letters (after them).
+OCR_BEFORE = [
+    ("EMAIL", re.compile(r"[A-Za-z0-9._%+-]{2,}\s?[@©®]\s?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"
+                         r"|[A-Za-z0-9._%+-]{2,}\s[O0Q]\s[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")),
+]
+OCR_AFTER = [
+    ("NUMERO", re.compile(r"(?<![\w\[])(?=(?:[^\s]*\d){6})[\dOoIlSBgqZz][\dOoIlSBgqZz.\-/]{7,20}"
+                          r"[\dOoIlSBgqZz](?![\w\]])")),
 ]
 
 ACCENTS = {"a": "aàáâãä", "e": "eèéêë", "i": "iìíîï", "o": "oòóôõö", "u": "uùúûü", "c": "cç", "n": "nñ"}
@@ -150,6 +168,17 @@ class Anonymizer:
                     if len(part) >= 3 and fold(part) not in NAME_PARTICLES and fold(part) not in COMMON_FOLDED:
                         rules.append((len(part), kind, term, term_regex(part, capital_first=True)))
         self._term_rules = sorted(rules, key=lambda r: -r[0])  # longest first
+        # OCR: a person's parts match in any case ("mariana.teixeira" from a misread e-mail).
+        ocr_rules: list[tuple[int, str, str, re.Pattern]] = []
+        for cat, term in self.terms:
+            kind = CATEGORIES[cat]
+            ocr_rules.append((len(term), kind, term, term_regex(term)))
+            for part in term.split():
+                if len(part) >= 3 and fold(part) not in NAME_PARTICLES and fold(part) not in COMMON_FOLDED:
+                    ocr_rules.append((len(part), kind, term, term_regex(part)))
+        self._ocr_rules = sorted(ocr_rules, key=lambda r: -r[0])
+        self._fuzzy_parts = [(fold(part), CATEGORIES[cat], term) for cat, term in self.terms for part in term.split()
+                             if len(part) >= FUZZY_MIN and fold(part) not in COMMON_FOLDED]
 
     def placeholder(self, kind: str, original: str, key_text: str | None = None) -> str:
         key = (kind, fold(key_text if key_text is not None else original))
@@ -160,7 +189,9 @@ class Anonymizer:
             self.mapping[ph] = key_text if key_text is not None else original
         return self._keys[key]
 
-    def anonymize(self, text: str) -> str:
+    def anonymize(self, text: str, ocr: bool = False) -> str:
+        """With ocr=True (text read by OCR): misread e-mails and numbers are caught, a person's names
+        match in any case, and a word one or two letters off a client term is replaced too."""
         # Sentinels keep a replaced span from being matched again by a later rule.
         held: list[str] = []
 
@@ -168,11 +199,42 @@ class Anonymizer:
             held.append(ph)
             return f"\ue000{len(held) - 1}\ue001"
 
-        for kind, rx in PATTERNS:
-            text = rx.sub(lambda m, k=kind: hold(self.placeholder(k, m.group(0))), text)
-        for _, kind, term, rx in self._term_rules:
+        def replace(m: re.Match, kind: str) -> str:
+            if kind == "URL" and PUBLIC_DOMAINS.match(m.group(0)):
+                return m.group(0)
+            return hold(self.placeholder(kind, m.group(0)))
+
+        for kind, rx in (OCR_BEFORE + PATTERNS + OCR_AFTER if ocr else PATTERNS):
+            text = rx.sub(lambda m, k=kind: replace(m, k), text)
+        for _, kind, term, rx in (self._ocr_rules if ocr else self._term_rules):
             text = rx.sub(lambda m, k=kind, t=term: hold(self.placeholder(k, t, key_text=t)), text)
+        if ocr:
+            text = WORD.sub(lambda m: self._fuzzy(m.group(0), hold), text)
         return re.sub("\ue000(\\d+)\ue001", lambda m: held[int(m.group(1))], text)
+
+    def _fuzzy(self, word: str, hold) -> str:
+        key = fold(word)
+        if len(key) < FUZZY_MIN or key in COMMON_FOLDED:
+            return word
+        for part, kind, term in self._fuzzy_parts:
+            if abs(len(part) - len(key)) <= 2 and distance(part, key) <= (1 if len(part) < 9 else 2):
+                return hold(self.placeholder(kind, term, key_text=term))
+        return word
+
+
+WORD = re.compile(r"(?<![\w\[\ue000])[A-Za-zÀ-ÿ0-9]+(?![\w\]\ue001])")
+FUZZY_MIN = 5
+
+
+def distance(a: str, b: str) -> int:
+    """Levenshtein distance, small strings only."""
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, start=1):
+        cur = [i]
+        for j, cb in enumerate(b, start=1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
 
 
 def restore(text: str, mapping: dict[str, str]) -> str:

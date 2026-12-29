@@ -116,15 +116,82 @@ def test_nothing_is_read_before_authorisation(acme, capsys):
     assert not (acme / "privado" / "mapa.json").exists()
 
 
-def test_scanned_pdf_waits_for_ocr(acme, capsys):
+def blank_scan(folder: Path) -> None:
     from pypdf import PdfWriter
 
     writer = PdfWriter()
     writer.add_blank_page(width=595, height=842)
-    with (acme / "entrada" / "scan.pdf").open("wb") as f:
+    with (folder / "entrada" / "scan.pdf").open("wb") as f:
         writer.write(f)
+
+
+def test_scanned_pdf_without_tesseract_says_how_to_install(acme, capsys, monkeypatch):
+    import delivery.reader as reader
+
+    monkeypatch.setattr(reader, "find_tesseract", lambda: None)
+    blank_scan(acme)
     assert ingest.main(["read", "acme"]) == 1
-    assert "M1.1" in capsys.readouterr().err
+    assert "Tesseract was not found" in capsys.readouterr().err
+
+
+def ocr_available() -> bool:
+    import delivery.reader as reader
+
+    exe = reader.find_tesseract()
+    try:
+        return bool(exe) and {"por", "eng"} <= reader.tesseract_languages(exe)
+    except Exception:
+        return False
+
+
+needs_ocr = pytest.mark.skipif(not ocr_available(), reason="Tesseract with por and eng is not installed")
+
+
+@needs_ocr
+def test_scanned_pdf_no_name_leaks_and_the_way_back_restores_all(acme):
+    shutil.copy(DOCS / "requisitos-escaneado.pdf", acme / "entrada" / "requisitos-escaneado.pdf")
+    assert ingest.main(["read", "acme"]) == 0
+    text = (acme / "requisitos" / "chunks.json").read_text(encoding="utf-8")
+    assert leaks(text) == []
+    data = chunks(acme)
+    assert data["document"]["format"] == "pdf-ocr"
+    assert all(0 <= c["ocr_confidence"] <= 1 for c in data["chunks"])
+    assert any("equipe da biblioteca" in c["text"] for c in data["chunks"])
+    flags = ["--ocr-reviewed"] if data["anonymization"]["ocr_low_confidence"] else []
+    assert ingest.main(["approve", "acme", "--by", "Consultor", *flags]) == 0
+    assert restore_script.main(["acme", "chunks.json"]) == 0
+    back = (acme / "entrega" / "chunks.json").read_text(encoding="utf-8")
+    assert "Mariana Teixeira" in back and PLACEHOLDER.search(back) is None
+
+
+@needs_ocr
+def test_blank_scan_has_no_text(acme, capsys):
+    blank_scan(acme)
+    assert ingest.main(["read", "acme"]) == 1
+    assert "no text found" in capsys.readouterr().err
+
+
+def test_low_confidence_ocr_needs_the_consultants_review(acme, monkeypatch, capsys):
+    """OCR misreads: '@' as 'O', a digit inside a name, a letter inside a CPF. None may leak."""
+    import delivery.reader as reader
+
+    misread = [("1. Acesso", 0.95),
+               ("Contato: mariana.teixeira O pinheiroalto.example, Mariana Te1xeira, CPF 123.456.78g-00.", 0.61),
+               ("Rafaei Lins aprova os acessos da equipe.", 0.92)]
+    monkeypatch.setattr(reader, "ocr_pdf_pages", lambda path, numbers: {n: misread for n in numbers})
+    blank_scan(acme)
+    assert ingest.main(["read", "acme"]) == 0
+    text = (acme / "requisitos" / "chunks.json").read_text(encoding="utf-8")
+    for secret in ("mariana", "Te1xeira", "pinheiroalto", "Rafaei", "Lins", "78g"):
+        assert secret.lower() not in text.lower(), secret
+    data = chunks(acme)
+    assert data["anonymization"]["ocr_low_confidence"] == 1
+    assert "C-0001 (página 1, 61%)" in (acme / "privado" / "revisao.md").read_text(encoding="utf-8")
+    assert ingest.main(["approve", "acme", "--by", "Consultor"]) == 1
+    assert "--ocr-reviewed" in capsys.readouterr().err
+    assert ingest.main(["approve", "acme", "--by", "Consultor", "--ocr-reviewed"]) == 0
+    assert chunks(acme)["anonymization"]["ocr_reviewed"] is True
+    assert validate(acme / "requisitos" / "chunks.json") == []
 
 
 def test_two_documents_need_a_choice(acme):
