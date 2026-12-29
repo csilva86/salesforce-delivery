@@ -1,0 +1,32 @@
+# G1: client data never goes to git. Client folders live outside every repository;
+# these lines are a second net in case one is created here by mistake.
+clientes/
+delivery.local.json
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Salesforce CLI state
+.sf/
+.sfdx/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# update packages delivered during development
+*.zip
