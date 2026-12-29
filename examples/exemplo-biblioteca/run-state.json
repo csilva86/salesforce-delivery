@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "client": "exemplo-biblioteca",
+  "stage": "decision-gaps",
+  "decisions": {
+    "design": {
+      "status": "approved",
+      "by": "Consultor Exemplo",
+      "on": "2026-12-29"
+    },
+    "gaps": {
+      "status": "pending",
+      "by": null,
+      "on": null,
+      "selected": []
+    },
+    "code": {
+      "status": "pending",
+      "by": null,
+      "on": null
+    },
+    "closure": {
+      "status": "pending",
+      "by": null,
+      "on": null
+    }
+  },
+  "budget": {
+    "per_stage_tokens": 200000
+  },
+  "cost": [
+    {
+      "stage": "extract",
+      "agent": "req-extractor",
+      "model": "haiku",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "seconds": 0
+    },
+    {
+      "stage": "ingest",
+      "agent": "read_document",
+      "model": "none",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.4
+    }
+  ],
+  "updated_at": "2026-12-29T12:10:00Z"
+}

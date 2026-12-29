@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "document": {
+    "id": "DOC-01",
+    "format": "md",
+    "language": "pt",
+    "pages": null,
+    "sha256": "1124b251c8767410ca958464e5d93372d0c7b8f43d6be9bafbbb73be85e0f97f"
+  },
+  "anonymized": true,
+  "chunks": [
+    {
+      "id": "C-0001",
+      "section": "1. Contexto",
+      "page": null,
+      "text": "A [EMPRESA_1] mantém uma biblioteca corporativa com cerca de 2.000 livros e quer controlar os empréstimos no Salesforce."
+    },
+    {
+      "id": "C-0002",
+      "section": "2. Empréstimos",
+      "page": null,
+      "text": "Cada colaborador pode ter no máximo 3 livros emprestados ao mesmo tempo. O sistema deve impedir um quarto empréstimo."
+    },
+    {
+      "id": "C-0003",
+      "section": "2. Empréstimos",
+      "page": null,
+      "text": "Quando faltar um dia para a devolução, o colaborador deve receber um aviso por e-mail. A coordenadora [PESSOA_1] quer ver os atrasos num painel."
+    },
+    {
+      "id": "C-0004",
+      "section": "3. Acesso",
+      "page": null,
+      "text": "Só a equipe da biblioteca cria e edita livros; os demais colaboradores apenas consultam."
+    }
+  ]
+}

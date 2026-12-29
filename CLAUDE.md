@@ -1,0 +1,88 @@
+# CLAUDE.md — salesforce-delivery
+
+One product for the Salesforce consultant: a client's functional requirements
+document goes in; the solution design, the org assessment, the code and the
+proof that each gap closed come out. Outside it is one command (`/delivery`,
+from M4); inside it runs three engines, each with the least privilege it needs:
+
+1. **Requirements** (this repository): document → anonymised chunks →
+   functional requirements → solution design → `requirements.yaml`.
+2. **Assessment** ([org-assessment](https://github.com/csilva86/org-assessment)):
+   reads the org, writes `gaps.json`.
+3. **Construction** ([salesforce-dev-pipeline](https://github.com/csilva86/salesforce-dev-pipeline)):
+   builds the chosen gaps up to a validated pull request.
+
+A person decides at four points: the design, the gaps to build, the code
+(merge and deploy) and the closing report.
+
+Design doc: "CSLLABS · Produto de entrega Salesforce com IA".
+
+## ⚠️ Guardrails — read before doing anything
+
+This repository works on **real client documents**. The rules below are
+enforced by `.claude/hooks/guard_delivery.py` (PreToolUse hook, fails closed)
+and backed by the deny list in `.claude/settings.json`. If the hook blocks a
+call, **do not look for a way around it**: report the block and what you were
+trying to do.
+
+| # | Rule | What it means in practice |
+|---|------|---------------------------|
+| **G1** | **Client data stays on the machine** | Client folders live outside every repository (`scripts/client.py init` refuses a folder inside git). Agents write only `requisitos/` of the active client. No network tools, no WebFetch/WebSearch, no MCP tools. CI fails on client folders, office documents outside `examples/`, valid CPF/CNPJ and real e-mail addresses. |
+| **G2** | **The model sees only anonymised text** | `entrada/` (the original document), `privado/` (the anonymisation map) and `entrega/` (the report with real names restored) are sealed: no Read, Grep, Glob or shell command reaches them. The product's scripts read them; agents work from `requisitos/`. |
+| **G3** | **The client authorises AI first** | `autorizacao.md` in the client folder, filled in by the consultant. `python scripts/client.py check-auth` must pass before any run. `client.py init/new/use` and `delivery.local.json` are the human's. |
+| **G4** | **One client per run** | Only the active client's folder is reachable. Another client's folder, or the workspace root, is blocked. |
+| **G5** | **Each engine with the least privilege** | Requirements never touches an org (every `sf`/`sfdx` is blocked here). Assessment only reads the org; Construction only validates (their own hooks). |
+| **G6** | **Never production** | Every org passes a gate that refuses production (in the engines; the client sandbox alias gets a gate in M4). |
+| **G7** | **A person decides** | The four decision points are human; so are commits, pushes, merges and deploys. git and gh are read-only for agents. |
+| **G8** | **No invented features** | A design option or choice is a feature id from the catalog (M3); anything outside it becomes a question. |
+| **G9** | **Cost under control** | A token budget per stage in `run-state.json`; the run stops and asks when a stage passes it. |
+
+The shell is an allowlist: read-only file commands, read-only git and gh,
+`python scripts/<name>.py` and `python -m pytest`. No other interpreter, no
+`python -c`, no `cd`, no redirection, no links: arbitrary code could open a
+sealed folder by a name the hook never sees. Paths are resolved through links
+before they are checked.
+
+Honest caveat: anonymised text is still sent to the Anthropic API. That is why
+G3 comes first and the plan's data-retention terms are recorded per client.
+
+Never print, store or commit credentials, and never paste client text, names
+or org data into commits, PRs, issues or docs.
+
+## Layout
+
+```
+.claude/hooks/guard_delivery.py   guardrail hook (tests: tests/test_guard.py)
+.claude/settings.json             hook wiring + deny list
+delivery/contracts.py             schema validation and the traceability chain
+schemas/v1/                       the six contracts between engines (docs/contracts.md)
+scripts/client.py                 client folders and the G3 gate (docs/setup.md)
+scripts/validate_contracts.py     validate files, or --trace a whole client folder
+scripts/check_no_client_data.py   G1 net, run in CI
+examples/exemplo-biblioteca/      a fictitious client with every contract filled in
+delivery.config.json              engine versions, starting model per agent, token budget
+tests/                            pytest
+```
+
+## Commands
+
+```bash
+python -m pytest -q                                          # all tests
+python scripts/client.py status                              # workspace, active client, G3
+python scripts/client.py check-auth                          # G3 gate for the active client
+python scripts/validate_contracts.py --trace examples/exemplo-biblioteca
+python scripts/check_no_client_data.py                       # G1 net over tracked files
+```
+
+## Conventions
+
+- **Talk to the human in the language they write in** (Carlos writes in
+  Portuguese). Code, file contents, commit messages and docs stay in English;
+  client folder names follow the design (`entrada`, `requisitos`, ...).
+- Client names are code names (`acme`, not the company's name): they show up
+  in paths and run-state.json.
+- Contracts are versioned in `schemas/v1`. A breaking change is a new folder,
+  never an edit that old files would fail.
+- Windows: the hook reads stdin as UTF-8 bytes and compares paths NFC and
+  case-insensitively (paths like `Área de Trabalho`).
+- Carlos commits and pushes. A milestone is a branch, a PR and a merge.

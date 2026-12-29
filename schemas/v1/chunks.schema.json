@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/csilva86/salesforce-delivery/schemas/v1/chunks.schema.json",
+  "title": "Anonymised chunks of one requirements document",
+  "description": "Written by the reader script (M1). Every text here is already anonymised: names, companies, e-mails, CPF, CNPJ and phones are placeholders such as [PESSOA_1]. The original stays in entrada/ and the map in privado/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "document",
+    "anonymized",
+    "chunks"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Contract version. A breaking change is a new folder (schemas/v2)."
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "format",
+        "language",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^DOC-[0-9]{2}$"
+        },
+        "format": {
+          "enum": [
+            "docx",
+            "pdf",
+            "pdf-ocr",
+            "xlsx",
+            "md"
+          ]
+        },
+        "language": {
+          "enum": [
+            "pt",
+            "en"
+          ]
+        },
+        "pages": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Hash of the original file, so a chunk can be traced without naming it."
+        }
+      }
+    },
+    "anonymized": {
+      "const": true
+    },
+    "chunks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "section",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^C-[0-9]{4}$"
+          },
+          "section": {
+            "type": "string",
+            "minLength": 1
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "sheet": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "row": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ocr_confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Mean OCR confidence of the chunk; below the threshold the consultant reviews it before any agent."
+          }
+        }
+      }
+    }
+  }
+}

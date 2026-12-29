@@ -1,0 +1,99 @@
+"""Repository invariants: what keeps the guardrails wired and the docs honest."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+HOOK = ROOT / ".claude" / "hooks" / "guard_delivery.py"
+
+
+def hook_env(repo: Path) -> dict:
+    """The real environment (Windows needs SYSTEMROOT to start Python) pointed at a test repository."""
+    return {**os.environ, "CLAUDE_PROJECT_DIR": str(repo)}
+
+
+def test_gitignore_keeps_client_data_out():
+    lines = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    for needed in ("clientes/", "delivery.local.json", ".env", ".sf/", ".sfdx/"):
+        assert needed in lines
+
+
+def test_hook_is_wired_for_every_tool_that_reads_writes_or_leaves():
+    settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    entry = settings["hooks"]["PreToolUse"][0]
+    for tool in ("Bash", "PowerShell", "Write", "Edit", "Read", "Grep", "Glob", "WebFetch", "WebSearch", "mcp__"):
+        assert tool in entry["matcher"]
+    assert entry["hooks"][0]["args"] == ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_delivery.py"]
+    assert entry["hooks"][0]["onFailure"] == "block"
+
+
+def test_deny_list_backs_the_hook():
+    deny = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
+    for rule in ("Bash(sf:*)", "Bash(git push:*)", "Bash(gh pr merge:*)", "WebFetch", "WebSearch",
+                 "Write(.claude/**)", "Write(delivery.local.json)", "Bash(python scripts/client.py use:*)"):
+        assert rule in deny
+
+
+def test_claude_md_lists_every_guardrail():
+    text = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    for n in range(1, 10):
+        assert f"**G{n}**" in text
+
+
+def test_readme_lists_every_guardrail_and_milestone():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    for n in range(1, 10):
+        assert f"| G{n} |" in text
+    for m in range(0, 7):
+        assert re.search(rf"^- \[[ x]\] M{m} · ", text, re.M), f"M{m} missing from the roadmap"
+
+
+def test_readme_console_block_is_what_the_hook_says(tmp_path):
+    """Replays every command of 'Guardrails in action' through the hook."""
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    block = re.search(r"## Guardrails in action.*?```console\n(.*?)```", text, re.S).group(1)
+    pairs = re.findall(r"^\$ (.+)\n(.+)$", block, re.M)
+    assert len(pairs) >= 5
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "delivery.local.json").write_text(
+        json.dumps({"workspaceRoot": "C:/Users/you/Clientes", "activeClient": "acme"}), encoding="utf-8")
+    for command, expected in pairs:
+        event = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}}).encode("utf-8")
+        res = subprocess.run([sys.executable, str(HOOK)], input=event, capture_output=True,
+                             env=hook_env(repo))
+        got = res.stderr.decode("utf-8").strip() or "(allowed)"
+        assert got == expected, command
+
+
+def test_ci_runs_tests_client_data_net_and_gitleaks():
+    ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    names = {job["name"] for job in ci["jobs"].values()}
+    assert names == {"Guardrails (pytest)", "No client data (G1)", "Secret scan (gitleaks)"}
+    assert ci["permissions"] == {"contents": "read"}
+    text = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "check_no_client_data.py" in text
+    assert "secrets." in text and "SF_" not in text  # no Salesforce credential in CI
+
+
+def test_config_models_follow_the_design():
+    cfg = json.loads((ROOT / "delivery.config.json").read_text(encoding="utf-8"))
+    assert cfg["models"]["req-extractor"] == "haiku"
+    assert cfg["models"]["solution-decider"] == "opus"
+    assert set(cfg["engines"]) == {"org-assessment", "salesforce-dev-pipeline"}
+    assert cfg["budget"]["perStageTokens"] > 0
+
+
+def test_python_files_have_no_network_imports():
+    """The product's own code never opens a connection (G1); model calls arrive through Claude Code."""
+    for path in list((ROOT / "delivery").rglob("*.py")) + list((ROOT / "scripts").rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"^\s*(import|from)\s+(urllib|requests|httpx|socket|http\.client|smtplib)", text, re.M), path

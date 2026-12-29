@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/csilva86/salesforce-delivery/schemas/v1/requirements.schema.json",
+  "title": "Org Assessment requirements file (requirements.yaml)",
+  "description": "Generated from the approved design in the format Org Assessment already reads (its requirements/README.md). The extra 'origin' field names the functional requirements each rule comes from; Org Assessment ignores it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "project",
+    "status",
+    "approved_by",
+    "approved_on",
+    "rules"
+  ],
+  "properties": {
+    "project": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "approved"
+      ]
+    },
+    "approved_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "approved_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "business_rule",
+          "source",
+          "origin",
+          "checks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^BR-[0-9]{2,3}$"
+          },
+          "business_rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "origin": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^FR-[0-9]{3}$"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "area",
+                "what",
+                "how",
+                "severity"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^BR-[0-9]{2,3}\\.[0-9]+$"
+                },
+                "area": {
+                  "enum": [
+                    "licenses-users",
+                    "permissions",
+                    "objects-config",
+                    "automations",
+                    "limits"
+                  ]
+                },
+                "what": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "how": {
+                  "enum": [
+                    "code",
+                    "judgement"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ]
+                },
+                "rule": {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "if": {
+                "properties": {
+                  "how": {
+                    "const": "code"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "rule"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
