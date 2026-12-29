@@ -38,7 +38,8 @@ def test_hook_is_wired_for_every_tool_that_reads_writes_or_leaves():
 def test_deny_list_backs_the_hook():
     deny = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
     for rule in ("Bash(sf:*)", "Bash(git push:*)", "Bash(gh pr merge:*)", "WebFetch", "WebSearch",
-                 "Write(.claude/**)", "Write(delivery.local.json)", "Bash(python scripts/client.py use:*)"):
+                 "Write(.claude/**)", "Write(delivery.local.json)", "Bash(python scripts/client.py use:*)",
+                 "Bash(python scripts/ingest.py:*)", "Bash(python scripts/restore.py:*)"):
         assert rule in deny
 
 

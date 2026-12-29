@@ -9,9 +9,11 @@ the least privilege it needs, and stops at four points for a person to decide.
 > model sees only anonymised text, and nothing starts before the client authorises AI processing.
 > This repository holds only code, schemas, tests and a fictitious example.
 
-**Status:** M0 (foundation) is complete: guardrail hook, client workspace with the authorisation
-gate, the six contracts between the engines and a fictitious example that runs the whole chain.
-The engines' agents arrive from M1.
+**Status:** M1 (reading and anonymisation) is complete: docx, pdf with text, xlsx and md become
+anonymised chunks, the consultant reviews what still looks like a name and approves, and
+`restore.py` puts the real names back for the client ([docs/anonymisation.md](docs/anonymisation.md)).
+M0 laid the foundation: guardrail hook, client workspace with the authorisation gate and the six
+contracts between the engines. OCR for scanned pdfs comes in M1.1; the agents arrive from M2.
 
 ## How it works
 
@@ -30,7 +32,7 @@ document that asked for it ([docs/contracts.md](docs/contracts.md)).
 | # | Guardrail | Enforced by |
 | --- | --- | --- |
 | G1 | Client data stays on the machine | Workspace outside git (`client.py init` refuses otherwise); hook blocks writes outside `requisitos/`, network tools, web and MCP; CI net for client folders, documents, CPF, CNPJ and e-mails |
-| G2 | The model sees only anonymised text | Hook seals `entrada/`, `privado/` and `entrega/` for every read, search and shell command |
+| G2 | The model sees only anonymised text | `ingest.py` replaces patterns and the client's terms; the consultant approves the review; hook seals `entrada/`, `privado/` and `entrega/` and keeps `ingest.py` and `restore.py` human-only |
 | G3 | The client authorises AI first | `autorizacao.md` + `client.py check-auth`; `init/new/use` are human-only |
 | G4 | One client per run | Hook allows only the active client's folder |
 | G5 | Each engine with the least privilege | No `sf` here; the engines keep their own hooks |
@@ -89,12 +91,16 @@ python -m pytest -q
 python scripts/validate_contracts.py --trace examples/exemplo-biblioteca
 ```
 
+`examples/documentos/` has the same fictitious requirements as docx, pdf, xlsx and md, with the
+terms list that anonymises them.
+
 A real client starts with [docs/setup.md](docs/setup.md).
 
 ## Roadmap
 
 - [x] M0 · Foundation: hook, client workspace with the G3 gate, six contracts, fictitious example, CI
-- [ ] M1 · Reading and anonymisation: docx, pdf, OCR and xlsx into chunks; local map; restoring names
+- [x] M1 · Reading and anonymisation: docx, pdf with text, xlsx and md into chunks; local map; review; restoring names
+- [ ] M1.1 · OCR: scanned pdfs read on the machine, low-confidence chunks reviewed by the consultant
 - [ ] M2 · Extraction and consolidation: `req-extractor` in parallel, `req-consolidator`, questions
 - [ ] M3 · Catalog and design: feature catalog, architect, decider, reviewer, `requirements.yaml`
 - [ ] M4 · End to end: `/delivery`, the engines pinned by tag, the pipeline's client mode

@@ -1,0 +1,6 @@
+# Client terms of the fictitious example (privado/termos.txt in a real client folder).
+pessoa: Mariana Teixeira
+pessoa: Rafael Lins
+empresa: Editora Pinheiro Alto
+empresa: Pinheiro Alto
+local: Ribeirão Preto

@@ -65,3 +65,13 @@ python scripts/client.py status
 
 Only the active client's folder is reachable by agents (G4). Switching
 clients is a new `use`.
+
+## 6. Read and anonymise the document
+
+Put the document in `acme/entrada/` and the client's names in
+`acme/privado/termos.txt`, then follow [anonymisation.md](anonymisation.md):
+
+```powershell
+python scripts/ingest.py read acme
+python scripts/ingest.py approve acme --by "<your name>"
+```
