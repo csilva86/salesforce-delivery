@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(sf:*)",
+      "Bash(sfdx:*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(python scripts/client.py init:*)",
+      "Bash(python scripts/client.py new:*)",
+      "Bash(python scripts/client.py use:*)",
+      "WebFetch",
+      "WebSearch",
+      "Edit(.claude/**)",
+      "Write(.claude/**)",
+      "Edit(.github/**)",
+      "Write(.github/**)",
+      "Edit(delivery.local.json)",
+      "Write(delivery.local.json)",
+      "Read(.env)",
+      "Read(**/.sf/**)",
+      "Read(**/.sfdx/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Read|Grep|Glob|LS|NotebookRead|WebFetch|WebSearch|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_delivery.py"
+            ],
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

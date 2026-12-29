@@ -1,0 +1,67 @@
+# Setup: workspace and a client
+
+Client data lives in a workspace folder **outside every repository**, one
+folder per client. These steps are the consultant's; the hook blocks agents
+from running `init`, `new` and `use` (G3).
+
+## 1. Install
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+## 2. Choose the workspace (once)
+
+Create a folder that is not inside any git repository, then:
+
+```powershell
+python scripts/client.py init "C:\Users\<you>\Clientes"
+```
+
+`init` refuses a folder inside a git repository or inside this one. The path
+is saved in `delivery.local.json`, which git ignores.
+
+## 3. Create a client
+
+Use a code name, never the company's name:
+
+```powershell
+python scripts/client.py new acme
+```
+
+It creates:
+
+```
+acme/
+  autorizacao.md      G3: filled in by the consultant
+  entrada/            the original document (sealed for agents)
+  privado/            the anonymisation map (sealed for agents)
+  requisitos/         chunks, requirements, design, requirements.yaml (agents work here)
+  avaliacao/          Org Assessment snapshots, reports and gaps.json
+  construcao/         the client's private repository for the pipeline (M4)
+  entrega/            the final report with real names restored (sealed for agents)
+  run-state.json      stage, decisions and cost of the run
+```
+
+## 4. Authorise (G3)
+
+Open `acme/autorizacao.md` and fill in every field: the contract allows AI
+processing, the clause, who authorised it, the date, the API plan, and that
+its data-retention terms were recorded. Then:
+
+```powershell
+python scripts/client.py check-auth acme
+```
+
+It prints what is still missing, and exits 1 until everything is filled in.
+
+## 5. Make it the active client
+
+```powershell
+python scripts/client.py use acme
+python scripts/client.py status
+```
+
+Only the active client's folder is reachable by agents (G4). Switching
+clients is a new `use`.

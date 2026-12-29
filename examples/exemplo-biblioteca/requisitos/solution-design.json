@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "document_id": "DOC-01",
+  "catalog_version": "0-example",
+  "status": "approved",
+  "approved_by": "Consultor Exemplo",
+  "approved_on": "2026-12-29",
+  "items": [
+    {
+      "requirement_id": "FR-001",
+      "technical_requirement": "Antes de inserir um Library_Loan__c, contar os empréstimos ativos do colaborador e recusar acima de 3, em lote.",
+      "options": [
+        {
+          "feature": "platform.flow.record-triggered",
+          "fit": "partial",
+          "pros": [
+            "Sem código"
+          ],
+          "cons": [
+            "Contagem em lote é frágil e difícil de testar"
+          ]
+        },
+        {
+          "feature": "platform.apex.trigger",
+          "fit": "good",
+          "pros": [
+            "Valida em lote com uma consulta",
+            "Testável com cobertura"
+          ],
+          "cons": [
+            "Exige desenvolvedor"
+          ]
+        }
+      ],
+      "choice": "platform.apex.trigger",
+      "rationale": "A regra precisa valer em cargas em lote; um trigger com uma consulta agregada é o mais seguro.",
+      "licenses": [],
+      "limits": [
+        "SOQL por transação"
+      ],
+      "needs_human_decision": false,
+      "decided_by": "decider",
+      "review": {
+        "status": "approved",
+        "findings": []
+      }
+    },
+    {
+      "requirement_id": "FR-002",
+      "technical_requirement": "Todo dia, enviar e-mail aos colaboradores com devolução no dia seguinte.",
+      "options": [
+        {
+          "feature": "platform.flow.scheduled",
+          "fit": "good",
+          "pros": [
+            "Sem código",
+            "Agenda diária nativa"
+          ],
+          "cons": [
+            "Limite diário de e-mails"
+          ]
+        }
+      ],
+      "choice": "platform.flow.scheduled",
+      "rationale": "Agenda diária e e-mail são nativos do Flow.",
+      "licenses": [],
+      "limits": [
+        "E-mails por dia da org"
+      ],
+      "needs_human_decision": false,
+      "decided_by": "architect",
+      "review": {
+        "status": "approved",
+        "findings": []
+      }
+    },
+    {
+      "requirement_id": "FR-003",
+      "technical_requirement": "Relatório de empréstimos com devolução vencida e um painel para a coordenação.",
+      "options": [
+        {
+          "feature": "platform.reports.dashboard",
+          "fit": "good",
+          "pros": [
+            "Nativo"
+          ],
+          "cons": []
+        }
+      ],
+      "choice": "platform.reports.dashboard",
+      "rationale": "Relatório e painel nativos atendem sem desenvolvimento.",
+      "licenses": [],
+      "limits": [],
+      "needs_human_decision": false,
+      "decided_by": "architect",
+      "review": {
+        "status": "approved",
+        "findings": []
+      }
+    },
+    {
+      "requirement_id": "FR-004",
+      "technical_requirement": "Permission set Library_Team com criar e editar em Library_Book__c; os demais só leitura.",
+      "options": [
+        {
+          "feature": "platform.security.permission-set",
+          "fit": "good",
+          "pros": [
+            "Acesso por função"
+          ],
+          "cons": []
+        }
+      ],
+      "choice": "platform.security.permission-set",
+      "rationale": "Permission set separa quem edita de quem consulta.",
+      "licenses": [],
+      "limits": [],
+      "needs_human_decision": false,
+      "decided_by": "architect",
+      "review": {
+        "status": "approved",
+        "findings": []
+      }
+    }
+  ]
+}

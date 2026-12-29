@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "engines": {
+    "org-assessment": {
+      "repo": "https://github.com/csilva86/org-assessment",
+      "tag": null,
+      "role": "assessment: reads the org, checks requirements.yaml, writes gaps.json"
+    },
+    "salesforce-dev-pipeline": {
+      "repo": "https://github.com/csilva86/salesforce-dev-pipeline",
+      "tag": null,
+      "role": "construction: gaps.json to a validated pull request"
+    }
+  },
+  "models": {
+    "note": "Starting point per agent; M5 measures each choice with the evaluation set.",
+    "req-extractor": "haiku",
+    "req-consolidator": "sonnet",
+    "solution-architect": "sonnet",
+    "solution-decider": "opus",
+    "solution-reviewer": "sonnet",
+    "client-reporter": "sonnet"
+  },
+  "budget": {
+    "perStageTokens": 200000
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "document_id": "DOC-01",
+  "language": "pt",
+  "requirements": [
+    {
+      "id": "FR-001",
+      "statement": "Um colaborador tem no máximo 3 empréstimos ativos; o quarto é recusado.",
+      "actor": "colaborador",
+      "category": "automation",
+      "priority": "must",
+      "sources": [
+        "C-0002"
+      ],
+      "acceptance": [
+        "Com 3 empréstimos ativos, criar um quarto falha com uma mensagem clara.",
+        "Devolver um livro libera uma vaga."
+      ]
+    },
+    {
+      "id": "FR-002",
+      "statement": "Um dia antes da data de devolução, o colaborador recebe um aviso por e-mail.",
+      "actor": "colaborador",
+      "category": "automation",
+      "priority": "should",
+      "sources": [
+        "C-0003"
+      ],
+      "acceptance": [
+        "O aviso sai uma vez, um dia antes da devolução."
+      ]
+    },
+    {
+      "id": "FR-003",
+      "statement": "A coordenação vê os empréstimos atrasados num painel.",
+      "actor": "coordenação da biblioteca",
+      "category": "reporting",
+      "priority": "should",
+      "sources": [
+        "C-0003"
+      ],
+      "acceptance": [
+        "O painel lista os atrasos por colaborador e por livro."
+      ]
+    },
+    {
+      "id": "FR-004",
+      "statement": "Só a equipe da biblioteca cria e edita livros; os demais só consultam.",
+      "actor": "equipe da biblioteca",
+      "category": "security",
+      "priority": "must",
+      "sources": [
+        "C-0004"
+      ],
+      "acceptance": [
+        "Um colaborador fora da equipe vê os livros, mas não cria nem edita."
+      ]
+    }
+  ],
+  "conflicts": [],
+  "questions": [
+    {
+      "id": "Q-01",
+      "about": [
+        "FR-002"
+      ],
+      "question": "O aviso de devolução também vai para a equipe da biblioteca?",
+      "answer": null
+    }
+  ]
+}

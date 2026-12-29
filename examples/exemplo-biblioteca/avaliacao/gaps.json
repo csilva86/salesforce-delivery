@@ -1,0 +1,38 @@
+{
+  "project": "exemplo-biblioteca",
+  "snapshot": "snapshots/exemplo/2026-12-29T120000Z",
+  "requirements": "requisitos/requirements.yaml",
+  "generated_at": "2026-12-29T12:10:00Z",
+  "not_assessed": [],
+  "gaps": [
+    {
+      "check_id": "BR-01.2",
+      "business_rule_id": "BR-01",
+      "business_rule": "Só a equipe da biblioteca cria e edita livros; os demais só consultam.",
+      "area": "permissions",
+      "severity": "high",
+      "status": "not_met",
+      "what": "O permission set Library_Team dá Read, Create e Edit em Library_Book__c.",
+      "rule": {
+        "type": "object_access",
+        "permission_sets": [
+          "Library_Team"
+        ],
+        "object": "Library_Book__c",
+        "access": [
+          "read",
+          "create",
+          "edit"
+        ]
+      },
+      "summary": "Library_Team não existe na org.",
+      "recommendation": "Criar o permission set Library_Team com Read, Create e Edit em Library_Book__c.",
+      "evidence": [
+        {
+          "permission_set": "Library_Team",
+          "found": false
+        }
+      ]
+    }
+  ]
+}
