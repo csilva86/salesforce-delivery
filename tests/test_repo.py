@@ -98,3 +98,30 @@ def test_python_files_have_no_network_imports():
     for path in list((ROOT / "delivery").rglob("*.py")) + list((ROOT / "scripts").rglob("*.py")):
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"^\s*(import|from)\s+(urllib|requests|httpx|socket|http\.client|smtplib)", text, re.M), path
+
+
+def frontmatter(path: Path) -> dict:
+    text = path.read_text(encoding="utf-8")
+    return yaml.safe_load(text.split("---")[1])
+
+
+def test_agents_use_the_model_in_the_config_and_only_read_and_write():
+    cfg = json.loads((ROOT / "delivery.config.json").read_text(encoding="utf-8"))["models"]
+    agents = sorted((ROOT / ".claude" / "agents").glob("*.md"))
+    assert {p.stem for p in agents} >= {"req-extractor", "req-consolidator"}
+    for path in agents:
+        meta = frontmatter(path)
+        assert meta["name"] == path.stem
+        assert meta["model"] == cfg[path.stem], path.name
+        assert set(t.strip() for t in meta["tools"].split(",")) <= {"Read", "Write"}, path.name
+        body = path.read_text(encoding="utf-8")
+        skill = {"req-extractor": "extract-requirements", "req-consolidator": "consolidate-requirements"}[path.stem]
+        assert f".claude/skills/{skill}/SKILL.md" in body
+        assert (ROOT / ".claude" / "skills" / skill / "SKILL.md").exists()
+
+
+def test_extract_skill_runs_the_extractors_in_parallel_and_checks_with_scripts():
+    text = (ROOT / ".claude" / "skills" / "extract" / "SKILL.md").read_text(encoding="utf-8")
+    for needed in ("python scripts/extract.py plan", "python scripts/extract.py check",
+                   "python scripts/extract.py finalize", "In **one message**", "**Once.**"):
+        assert needed in text

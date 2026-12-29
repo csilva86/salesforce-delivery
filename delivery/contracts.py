@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -27,6 +28,12 @@ CONTRACTS = {
     "requirements.yaml": "requirements.schema.json",
     "gaps.json": "gaps.schema.json",
     "run-state.json": "run-state.schema.json",
+}
+
+# Files inside one engine (requirements: extractor batches), validated the same way.
+INTERNAL = {
+    "extraction/batch-NN.json": "batch.schema.json",
+    "extraction/batch-NN.result.json": "extracted-batch.schema.json",
 }
 
 
@@ -57,8 +64,16 @@ def load_file(path: Path) -> object:
     return json.loads(text)
 
 
+BATCH = re.compile(r"^batch-\d{2}\.json$")
+BATCH_RESULT = re.compile(r"^batch-\d{2}\.result\.json$")
+
+
 def schema_for(path: Path) -> str:
     name = Path(path).name
+    if BATCH.match(name):
+        return "batch.schema.json"
+    if BATCH_RESULT.match(name):
+        return "extracted-batch.schema.json"
     if name not in CONTRACTS:
         raise ContractError(f"{name}: not a contract file ({', '.join(CONTRACTS)}).")
     return CONTRACTS[name]
@@ -79,7 +94,10 @@ def validate(path: Path) -> list[str]:
         data = load_file(path)
     except (OSError, ValueError, yaml.YAMLError) as exc:
         return [f"cannot read: {exc}"]
-    problems = errors(data, schema_for(path))
+    try:
+        problems = errors(data, schema_for(path))
+    except ContractError as exc:
+        return [str(exc)]
     if not problems:
         problems = rules(path.name, data)
     return problems

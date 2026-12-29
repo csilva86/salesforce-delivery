@@ -54,6 +54,9 @@ or org data into commits, PRs, issues or docs.
 ```
 .claude/hooks/guard_delivery.py   guardrail hook (tests: tests/test_guard.py)
 .claude/settings.json             hook wiring + deny list
+.claude/agents/                   req-extractor (Haiku), req-consolidator (Sonnet)
+.claude/skills/extract/           /extract: the M2 conductor (docs/extraction.md)
+.claude/skills/extract-requirements/, consolidate-requirements/   the agents' instructions
 delivery/contracts.py             schema validation and the traceability chain
 delivery/reader.py                docx, pdf (text or OCR), xlsx, md -> segments -> chunks
 delivery/anonymize.py             patterns + client terms -> placeholders; review candidates; restore
@@ -62,10 +65,12 @@ schemas/v1/                       the six contracts between engines (docs/contra
 scripts/client.py                 client folders and the G3 gate (docs/setup.md)
 scripts/ingest.py                 human only: read + anonymise, approve the review (docs/anonymisation.md)
 scripts/restore.py                human only: real names back, into entrega/
+scripts/extract.py                plan batches, check results, finalize, score (active client only)
 scripts/validate_contracts.py     validate files, or --trace a whole client folder
 scripts/check_no_client_data.py   G1 net, run in CI
 examples/exemplo-biblioteca/      a fictitious client with every contract filled in
 examples/documentos/              fictitious docx/pdf/xlsx/md and their terms list (M1 gate)
+examples/avaliacao/               the evaluation set (M2 gate; grows in M5)
 delivery.config.json              engine versions, starting model per agent, token budget
 tests/                            pytest
 ```
@@ -78,7 +83,10 @@ python scripts/client.py status                              # workspace, active
 python scripts/client.py check-auth                          # G3 gate for the active client
 python scripts/validate_contracts.py --trace examples/exemplo-biblioteca
 python scripts/check_no_client_data.py                       # G1 net over tracked files
+python scripts/extract.py plan | check | finalize             # around /extract (active client)
 ```
+
+Start an extraction with `/extract` (`.claude/skills/extract/SKILL.md`).
 
 ## Conventions
 

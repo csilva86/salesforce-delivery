@@ -92,6 +92,16 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "merged_from": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^B[0-9]{2}-[0-9]{3}$"
+            },
+            "description": "The extractor requirements (batch-local ids) this requirement consolidates (M2)."
           }
         }
       }
@@ -160,6 +170,33 @@
               "string",
               "null"
             ]
+          }
+        }
+      }
+    },
+    "dropped": {
+      "type": "array",
+      "description": "Extractor requirements the consolidator did not keep, each with a reason (M2).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^B[0-9]{2}-[0-9]{3}$"
+          },
+          "reason": {
+            "enum": [
+              "not-a-requirement",
+              "out-of-scope"
+            ]
+          },
+          "note": {
+            "type": "string"
           }
         }
       }
