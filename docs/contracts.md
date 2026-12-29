@@ -6,7 +6,7 @@ changes, the CI of the producer and of the consumer fails before a run does.
 
 | File | Written by | Read by | Carries |
 | --- | --- | --- | --- |
-| `requisitos/chunks.json` | reader script (M1) | `req-extractor` | Anonymised chunks, each with an id, section and page (or sheet and row); OCR confidence when scanned |
+| `requisitos/chunks.json` | `scripts/ingest.py` (M1) | `req-extractor` | Anonymised chunks, each with an id, section and page (or sheet and row); the consultant's review of the anonymisation; OCR confidence when scanned (M1.1) |
 | `requisitos/functional-requirements.json` | `req-extractor`, `req-consolidator` (M2) | `solution-architect` | Functional requirements, each with the chunks it came from; conflicts and questions |
 | `requisitos/solution-design.json` | `solution-architect`, `solution-decider`, `solution-reviewer` (M3) | consultant (decision 1), YAML generator | Per requirement: technical requirement, options from the catalog, choice, rationale, licenses, limits, review |
 | `requisitos/requirements.yaml` | generator, from the approved design (M3) | Org Assessment | Business rules and checks in Org Assessment's format, plus `origin` (the requirements behind each rule) |
@@ -36,7 +36,8 @@ Checked by `delivery/contracts.py`:
 - an approved design has an approver, a date, a choice for every item and
   every item approved by the reviewer;
 - check ids start with their rule id and are unique;
-- requirement and chunk ids are unique.
+- requirement and chunk ids are unique;
+- an approved anonymisation has a reviewer, a date and no open candidates.
 
 Every object refuses unknown fields, so free text cannot slip client data into
 a place nobody reviews. `chunks.json` must say `"anonymized": true`.

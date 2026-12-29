@@ -11,6 +11,8 @@
       "Bash(python scripts/client.py init:*)",
       "Bash(python scripts/client.py new:*)",
       "Bash(python scripts/client.py use:*)",
+      "Bash(python scripts/ingest.py:*)",
+      "Bash(python scripts/restore.py:*)",
       "WebFetch",
       "WebSearch",
       "Edit(.claude/**)",

@@ -8,6 +8,17 @@
     "sha256": "1124b251c8767410ca958464e5d93372d0c7b8f43d6be9bafbbb73be85e0f97f"
   },
   "anonymized": true,
+  "anonymization": {
+    "status": "approved",
+    "terms": 2,
+    "replacements": {
+      "EMPRESA": 1,
+      "PESSOA": 1
+    },
+    "candidates": 0,
+    "by": "Consultor Exemplo",
+    "on": "2026-12-29"
+  },
   "chunks": [
     {
       "id": "C-0001",

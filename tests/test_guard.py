@@ -246,3 +246,9 @@ def test_a_link_inside_requisitos_cannot_reach_a_sealed_folder(env):
     except (OSError, NotImplementedError):
         pytest.skip("this machine cannot create symlinks")
     blocked(env, "Read", "G2", file_path=str(link / "mapa.json"))
+
+
+@pytest.mark.parametrize("cmd", ["python scripts/ingest.py read acme", "python scripts/ingest.py approve acme --by x",
+                                 "py -3 scripts\\restore.py acme solution-design.json"])
+def test_reading_and_restoring_real_text_is_human_only(env, cmd):
+    blocked(env, "Bash", "G2", command=cmd)

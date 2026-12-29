@@ -118,6 +118,12 @@ def rules(name: str, data: dict) -> list[str]:
         if len(ids) != len(set(ids)):
             out.append("repeated requirement id")
     if name == "chunks.json":
+        review = data.get("anonymization")
+        if review and review["status"] == "approved":
+            if not (review["by"] and review["on"]):
+                out.append("anonymization approved, but by or on is empty")
+            if review["candidates"]:
+                out.append("anonymization approved with candidates left; each goes to termos.txt or ignorar.txt")
         ids = [c["id"] for c in data["chunks"]]
         if len(ids) != len(set(ids)):
             out.append("repeated chunk id")

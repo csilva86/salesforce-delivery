@@ -28,7 +28,7 @@ trying to do.
 | # | Rule | What it means in practice |
 |---|------|---------------------------|
 | **G1** | **Client data stays on the machine** | Client folders live outside every repository (`scripts/client.py init` refuses a folder inside git). Agents write only `requisitos/` of the active client. No network tools, no WebFetch/WebSearch, no MCP tools. CI fails on client folders, office documents outside `examples/`, valid CPF/CNPJ and real e-mail addresses. |
-| **G2** | **The model sees only anonymised text** | `entrada/` (the original document), `privado/` (the anonymisation map) and `entrega/` (the report with real names restored) are sealed: no Read, Grep, Glob or shell command reaches them. The product's scripts read them; agents work from `requisitos/`. |
+| **G2** | **The model sees only anonymised text** | `entrada/` (the original document), `privado/` (the anonymisation map) and `entrega/` (the report with real names restored) are sealed: no Read, Grep, Glob or shell command reaches them. `scripts/ingest.py` and `scripts/restore.py` are human-only. Agents work from `requisitos/`, and only on a `chunks.json` whose anonymisation the consultant approved. |
 | **G3** | **The client authorises AI first** | `autorizacao.md` in the client folder, filled in by the consultant. `python scripts/client.py check-auth` must pass before any run. `client.py init/new/use` and `delivery.local.json` are the human's. |
 | **G4** | **One client per run** | Only the active client's folder is reachable. Another client's folder, or the workspace root, is blocked. |
 | **G5** | **Each engine with the least privilege** | Requirements never touches an org (every `sf`/`sfdx` is blocked here). Assessment only reads the org; Construction only validates (their own hooks). |
@@ -55,11 +55,17 @@ or org data into commits, PRs, issues or docs.
 .claude/hooks/guard_delivery.py   guardrail hook (tests: tests/test_guard.py)
 .claude/settings.json             hook wiring + deny list
 delivery/contracts.py             schema validation and the traceability chain
+delivery/reader.py                docx, pdf (text), xlsx, md -> segments -> chunks
+delivery/anonymize.py             patterns + client terms -> placeholders; review candidates; restore
+delivery/state.py                 run-state.json: stage and cost
 schemas/v1/                       the six contracts between engines (docs/contracts.md)
 scripts/client.py                 client folders and the G3 gate (docs/setup.md)
+scripts/ingest.py                 human only: read + anonymise, approve the review (docs/anonymisation.md)
+scripts/restore.py                human only: real names back, into entrega/
 scripts/validate_contracts.py     validate files, or --trace a whole client folder
 scripts/check_no_client_data.py   G1 net, run in CI
 examples/exemplo-biblioteca/      a fictitious client with every contract filled in
+examples/documentos/              fictitious docx/pdf/xlsx/md and their terms list (M1 gate)
 delivery.config.json              engine versions, starting model per agent, token budget
 tests/                            pytest
 ```

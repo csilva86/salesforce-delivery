@@ -13,6 +13,8 @@ place that matters is blocked. It enforces the product guardrails (CLAUDE.md):
   G2  The model sees only anonymised text. The original document (entrada/),
       the anonymisation map (privado/) and the final report with real names
       restored (entrega/) cannot be read, listed or searched by an agent.
+      `scripts/ingest.py` (reads the document, writes the map) and
+      `scripts/restore.py` (puts real names back) are human-only.
   G3  The client's authorisation and the active client are the human's:
       `scripts/client.py init|new|use` are human-only, and the local config
       cannot be edited by an agent.
@@ -64,6 +66,8 @@ NETWORK_TOOL = re.compile(
 PY_NETWORK = re.compile(r"\b(urllib|requests|httpx|http\.client|socket|smtplib|aiohttp)\b")
 SEALED_WORD = re.compile(r"(?<![\w-])(entrada|privado|entrega|mapa\.json)(?![\w-])", re.I)
 HUMAN_ONLY = re.compile(r"client(?:\.py)?\b[^\n;&|]*?\b(init|new|use)\b", re.I)
+# ingest.py opens entrada/ and privado/; restore.py writes real names into entrega/ (G2).
+HUMAN_ONLY_SCRIPTS = re.compile(r"(?<![\w-])(ingest|restore)(?:\.py)?(?![\w-])", re.I)
 SECRET_PATH = re.compile(
     r"(?:^|[\s/\\\"'=])(?:\.sfdx?|\.sf|\.ssh|\.aws)(?:[/\\]|$|\s)"
     r"|(?:^|[\s/\\\"'=])\.env(?:\.[\w.-]+)?(?:$|\s|[\"'])"
@@ -340,6 +344,9 @@ def check_shell(command: object) -> None:
     if HUMAN_ONLY.search(command):
         block("G3: only a person runs `scripts/client.py init|new|use` (workspace, new client, active client). "
               "Ask the human to run it in their own terminal.")
+    if HUMAN_ONLY_SCRIPTS.search(command):
+        block("G2: `scripts/ingest.py` and `scripts/restore.py` open the original document, the anonymisation map "
+              "and the real names. Only a person runs them, in their own terminal.")
     if SF_MENTION.search(command):
         block("G5: the requirements engine never touches an org. Org reads are Org Assessment's job.")
     if NETWORK_TOOL.search(command) or PY_NETWORK.search(command):
