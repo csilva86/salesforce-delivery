@@ -37,7 +37,9 @@ python scripts/extract.py plan
 It refuses until the consultant approved the anonymisation (G2): if so, stop
 and tell the human to review `privado/revisao.md` and run `ingest.py approve`.
 If extraction already ran, ask the human before rerunning with `--force`
-(earlier results are removed). Note the `Folder:` it prints.
+(earlier results are removed). If the human gives a batch size (for example
+`/extract --max-chunks 3`, to see several extractors at work on a short
+document), pass `--max-chunks N`. Note the `Folder:` it prints.
 
 ## 3. One req-extractor per batch, in parallel
 

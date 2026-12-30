@@ -13,6 +13,7 @@
       "Bash(python scripts/client.py use:*)",
       "Bash(python scripts/ingest.py:*)",
       "Bash(python scripts/restore.py:*)",
+      "Bash(python scripts/design.py approve:*)",
       "WebFetch",
       "WebSearch",
       "Edit(.claude/**)",

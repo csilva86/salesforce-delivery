@@ -1,0 +1,17 @@
+{
+  "description": "Evaluation set for M3: for each need of examples/documentos, the catalog features a sound design may choose. The requirement is found as in extracao-esperada.json (its origin chunk and a keyword); its design item's choice must be one of accepted_choices. Grows in M5.",
+  "requirements": [
+    {"id": "D1", "what": "At most 3 loans; a fourth is refused (bulk-safe count)",
+     "source_contains": "no máximo 3 livros", "keywords": ["3", "três", "quarto"],
+     "accepted_choices": ["platform.apex.trigger", "platform.flow.record-triggered"]},
+    {"id": "D2", "what": "E-mail reminder one day before the due date",
+     "source_contains": "faltar um dia para a devolução", "keywords": ["e-mail", "email", "aviso", "lembrete"],
+     "accepted_choices": ["platform.flow.scheduled", "platform.apex.async"]},
+    {"id": "D3", "what": "Overdue loans on a dashboard",
+     "source_contains": "atrasos num painel", "keywords": ["painel", "atras"],
+     "accepted_choices": ["platform.reports.dashboard"]},
+    {"id": "D4", "what": "Only the library team creates and edits books",
+     "source_contains": "equipe da biblioteca cria e edita", "keywords": ["equipe da biblioteca"],
+     "accepted_choices": ["platform.security.permission-set"]}
+  ]
+}

@@ -39,7 +39,8 @@ def test_deny_list_backs_the_hook():
     deny = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
     for rule in ("Bash(sf:*)", "Bash(git push:*)", "Bash(gh pr merge:*)", "WebFetch", "WebSearch",
                  "Write(.claude/**)", "Write(delivery.local.json)", "Bash(python scripts/client.py use:*)",
-                 "Bash(python scripts/ingest.py:*)", "Bash(python scripts/restore.py:*)"):
+                 "Bash(python scripts/ingest.py:*)", "Bash(python scripts/restore.py:*)",
+                 "Bash(python scripts/design.py approve:*)"):
         assert rule in deny
 
 
@@ -108,14 +109,17 @@ def frontmatter(path: Path) -> dict:
 def test_agents_use_the_model_in_the_config_and_only_read_and_write():
     cfg = json.loads((ROOT / "delivery.config.json").read_text(encoding="utf-8"))["models"]
     agents = sorted((ROOT / ".claude" / "agents").glob("*.md"))
-    assert {p.stem for p in agents} >= {"req-extractor", "req-consolidator"}
+    assert {p.stem for p in agents} == {"req-extractor", "req-consolidator", "solution-architect",
+                                        "solution-decider", "solution-reviewer"}
     for path in agents:
         meta = frontmatter(path)
         assert meta["name"] == path.stem
         assert meta["model"] == cfg[path.stem], path.name
         assert set(t.strip() for t in meta["tools"].split(",")) <= {"Read", "Write"}, path.name
         body = path.read_text(encoding="utf-8")
-        skill = {"req-extractor": "extract-requirements", "req-consolidator": "consolidate-requirements"}[path.stem]
+        skill = {"req-extractor": "extract-requirements", "req-consolidator": "consolidate-requirements",
+                 "solution-architect": "map-to-salesforce", "solution-decider": "decide-tradeoffs",
+                 "solution-reviewer": "review-solution"}[path.stem]
         assert f".claude/skills/{skill}/SKILL.md" in body
         assert (ROOT / ".claude" / "skills" / skill / "SKILL.md").exists()
 
@@ -125,3 +129,12 @@ def test_extract_skill_runs_the_extractors_in_parallel_and_checks_with_scripts()
     for needed in ("python scripts/extract.py plan", "python scripts/extract.py check",
                    "python scripts/extract.py finalize", "In **one message**", "**Once.**"):
         assert needed in text
+
+
+def test_design_skill_calls_the_decider_only_for_hard_items_and_leaves_decision_1_to_a_person():
+    text = (ROOT / ".claude" / "skills" / "design" / "SKILL.md").read_text(encoding="utf-8")
+    for needed in ("python scripts/design.py plan", "python scripts/design.py check", "python scripts/design.py merge",
+                   "python scripts/design.py finalize", "If `check` wrote `decide.json`", "**Once.**",
+                   "In **one message**"):
+        assert needed in text
+    assert "run `design.py approve`" in text  # listed under what the conductor never does

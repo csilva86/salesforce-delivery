@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/csilva86/salesforce-delivery/schemas/v1/design-result.schema.json",
+  "title": "Design items written by solution-architect for one batch of requirements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "batch",
+    "items"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "batch": {
+      "type": "string",
+      "pattern": "^[0-9]{2}$"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirement_id",
+          "technical_requirement",
+          "options",
+          "choice",
+          "rationale",
+          "needs_human_decision",
+          "decided_by",
+          "checks"
+        ],
+        "properties": {
+          "requirement_id": {
+            "type": "string",
+            "pattern": "^FR-[0-9]{3}$"
+          },
+          "technical_requirement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "options": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "feature",
+                "fit",
+                "pros",
+                "cons"
+              ],
+              "properties": {
+                "feature": {
+                  "$ref": "#/$defs/feature"
+                },
+                "fit": {
+                  "enum": [
+                    "good",
+                    "partial",
+                    "poor"
+                  ]
+                },
+                "pros": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "cons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          },
+          "choice": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/feature"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null while the item waits for a person."
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "licenses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "needs_human_decision": {
+            "type": "boolean"
+          },
+          "decided_by": {
+            "const": "architect"
+          },
+          "hard": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reason"
+            ],
+            "description": "Set by the architect for the decider (M3): a tie, a conflict, or a dependency on a license or a limit.",
+            "properties": {
+              "reason": {
+                "enum": [
+                  "tie",
+                  "conflict",
+                  "license",
+                  "limit",
+                  "open-question"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "area",
+                "what",
+                "how",
+                "severity"
+              ],
+              "properties": {
+                "area": {
+                  "enum": [
+                    "licenses-users",
+                    "permissions",
+                    "objects-config",
+                    "automations",
+                    "limits"
+                  ]
+                },
+                "what": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "how": {
+                  "enum": [
+                    "code",
+                    "judgement"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ]
+                },
+                "rule": {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "if": {
+                "properties": {
+                  "how": {
+                    "const": "code"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "rule"
+                ]
+              },
+              "description": "An Org Assessment check without its id; scripts/design.py numbers it when it writes requirements.yaml."
+            },
+            "description": "How Org Assessment will verify the org for this requirement (M3). Becomes the rule's checks in requirements.yaml."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "feature": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$",
+      "description": "Catalog feature id, such as platform.flow.record-triggered."
+    }
+  }
+}

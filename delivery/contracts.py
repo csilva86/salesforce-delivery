@@ -34,6 +34,10 @@ CONTRACTS = {
 INTERNAL = {
     "extraction/batch-NN.json": "batch.schema.json",
     "extraction/batch-NN.result.json": "extracted-batch.schema.json",
+    "design/arch-NN.result.json": "design-result.schema.json",
+    "design/decide.result.json": "decide-result.schema.json",
+    "design/review-NN.result.json": "review-result.schema.json",
+    "catalog/features.yaml": "catalog.schema.json",
 }
 
 
@@ -66,6 +70,12 @@ def load_file(path: Path) -> object:
 
 BATCH = re.compile(r"^batch-\d{2}\.json$")
 BATCH_RESULT = re.compile(r"^batch-\d{2}\.result\.json$")
+PATTERNS = [
+    (re.compile(r"^arch-\d{2}\.result\.json$"), "design-result.schema.json"),
+    (re.compile(r"^decide\.result\.json$"), "decide-result.schema.json"),
+    (re.compile(r"^review-\d{2}\.result\.json$"), "review-result.schema.json"),
+    (re.compile(r"^features\.yaml$"), "catalog.schema.json"),
+]
 
 
 def schema_for(path: Path) -> str:
@@ -74,6 +84,9 @@ def schema_for(path: Path) -> str:
         return "batch.schema.json"
     if BATCH_RESULT.match(name):
         return "extracted-batch.schema.json"
+    for rx, schema in PATTERNS:
+        if rx.match(name):
+            return schema
     if name not in CONTRACTS:
         raise ContractError(f"{name}: not a contract file ({', '.join(CONTRACTS)}).")
     return CONTRACTS[name]
