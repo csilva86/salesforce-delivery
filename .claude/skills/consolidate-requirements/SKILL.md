@@ -96,3 +96,36 @@ Result (part):
 
 Before writing, check: every `B..` id is in exactly one `merged_from` or in
 `dropped`; every requirement keeps the sources of what it merged.
+
+## Reconsolidation (`Mode: reconsolidate`)
+
+The consultant answered questions in `functional-requirements.json` (the
+`answer` field). `extract.py reconsolidate` kept a copy of the file in
+`extraction/functional-requirements.previous.json`. Read the current file,
+the extractor results and `chunks.json`, and write the file again with the
+answers applied:
+
+1. **Keep every requirement id** (`FR-001`…): change a requirement in place
+   when an answer refines it (a deadline, a volume); never renumber.
+2. **A new requirement from an answer** gets the next free id, `from_answers:
+   ["Q-02"]`, no `merged_from`, and as `sources` the chunks the question was
+   about (its `C-` ids, or the sources of the requirements it was about).
+   A requirement changed by an answer keeps its `merged_from` and adds
+   `from_answers`.
+3. **Every answered question** gets `applied_to`: the requirements it created
+   or changed, or `[]` when it changes none. Keep the question and its
+   `answer` exactly as the consultant wrote them: never edit an answer.
+4. A new question may come up; add it with `answer: null`.
+5. Everything above still holds: sources kept, no invented placeholders,
+   nothing the chunks and the answers do not say.
+
+Example: Q-02 "A administração dos acessos pela TI é requisito do sistema?"
+about `C-0004`, answered "Sim: a TI concede e retira o acesso de edição." →
+
+```json
+{"id": "FR-005", "statement": "A TI concede e retira o acesso de edição dos livros.", "actor": "TI",
+ "category": "security", "priority": "must", "sources": ["C-0004"], "acceptance": [],
+ "from_answers": ["Q-02"]}
+```
+
+and Q-02 gets `"applied_to": ["FR-005"]`.

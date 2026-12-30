@@ -11,6 +11,9 @@ user-invocable: false
 - `requirements`: the functional requirements of this batch (`FR-…`), with
   category, priority, sources and acceptance.
 - `related_requirements`, `conflicts`, `open_questions`: what touches them.
+- `answered_questions`: the consultant's answers about these requirements.
+  They are facts for the design (a deadline, a volume, a yes): use them, and
+  say in the rationale when an answer decided the choice.
 - `catalog`: the **only** features you may use, already cut to the
   categories of this batch. Each has `id`, what it `solves`, `not_for`,
   `license`, `limits` and `legacy`.
@@ -79,6 +82,8 @@ Schema `schemas/v1/design-result.schema.json`, only JSON:
    | `limit_usage_below` | `limit`, `max_percent` |
 
    Otherwise `how: judgement` with a clear `what` (the consultant checks it).
+   Who holds a permission set, whether a flow or a dashboard exists and what
+   a page shows have no rule: they are `judgement` checks.
    `area`: `licenses-users`, `permissions`, `objects-config`, `automations` or
    `limits`. API names you propose are proposals: say so in `notes`.
 9. **Placeholders** stay exactly as written; never add one.

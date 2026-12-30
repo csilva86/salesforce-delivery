@@ -129,6 +129,9 @@ def cmd_plan(max_requirements: int, force: bool) -> str:
             "related_requirements": [r for r in reqs if r["id"] in related],
             "conflicts": conflicts,
             "open_questions": [q for q in fr["questions"] if not q["answer"] and ids & set(q["about"])],
+            # The consultant's answers are facts for the design (M3.1): a deadline, a volume, a yes.
+            "answered_questions": [q for q in fr["questions"] if q["answer"]
+                                   and (ids & set(q["about"]) or ids & set(q.get("applied_to", [])))],
             "catalog": catalog.for_categories({r["category"] for r in batch}),
         }
         write(out / f"arch-{n:02d}.json", doc)
@@ -232,6 +235,8 @@ def cmd_check() -> tuple[bool, str]:
             "requirements": [reqs[i] for i in sorted(ids)],
             "conflicts": [c for c in fr["conflicts"] if ids & set(c["requirements"])],
             "open_questions": [q for q in fr["questions"] if not q["answer"] and ids & set(q["about"])],
+            "answered_questions": [q for q in fr["questions"] if q["answer"]
+                                   and (ids & set(q["about"]) or ids & set(q.get("applied_to", [])))],
             "catalog": [catalog.by_id()[x] for x in sorted(features)],
         })
         lines.append(f"{len(hard)} hard items for solution-decider (decide.json): "

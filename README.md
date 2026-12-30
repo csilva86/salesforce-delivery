@@ -106,6 +106,7 @@ A real client starts with [docs/setup.md](docs/setup.md).
 - [x] M1.1 · OCR: scanned pdfs read on the machine, misreads caught, low-confidence chunks reviewed by the consultant
 - [x] M2 · Extraction and consolidation: `req-extractor` in parallel, `req-consolidator`, conflicts and questions, evaluation set
 - [x] M3 · Catalog and design: feature catalog, architect, decider (hard items only), reviewer, decision 1, `requirements.yaml`
+- [x] M3.1 · Answers: the consultant's answers reach the requirements (reconsolidation) and the design; stricter conductors
 - [ ] M4 · End to end: `/delivery`, the engines pinned by tag, the pipeline's client mode
 - [ ] M5 · Models and cost: evaluation set, model per agent, batch size, cost cap
 - [ ] M6 · Showcase and guide: the site, the user guide and the build story

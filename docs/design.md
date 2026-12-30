@@ -30,6 +30,12 @@ The decider sees only the items flagged as hard, with their requirements,
 conflicts, questions and the catalog entries of their options. When nothing
 is hard, Opus is not called at all.
 
+The architect and the decider also receive the consultant's answers about
+their requirements (`answered_questions`): a deadline, a volume or a yes are
+facts the design uses. If the design misses something an answer asked for,
+the path is `/extract` (reconsolidation), then `/design` again; the conductor
+never edits the requirements or the design.
+
 ## The catalog (G8)
 
 `catalog/features.yaml` lists the only features a design may use: 38 entries
