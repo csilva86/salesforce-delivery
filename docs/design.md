@@ -38,7 +38,7 @@ never edits the requirements or the design.
 
 ## The catalog (G8)
 
-`catalog/features.yaml` lists the only features a design may use: 38 entries
+`catalog/features.yaml` lists the only features a design may use: 39 entries
 across the platform (data model, Flow, Apex, LWC, security, reports,
 integration), Sales Cloud, Service Cloud, Experience Cloud, B2B Commerce and
 Agentforce. Visualforce and Aura are marked `legacy`: chosen only to keep what

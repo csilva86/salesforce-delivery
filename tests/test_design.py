@@ -390,3 +390,14 @@ def test_org_assessment_rules(rule, problem):
         assert found == []
     else:
         assert any(problem in p for p in found), found
+
+
+def test_first_real_run_lessons_are_in_the_catalog_and_the_evaluation_set():
+    """M3.3: a reminder can be a scheduled path of a record-triggered flow; working days with holidays need Apex."""
+    flow = catalog.by_id()["platform.flow.record-triggered"]
+    assert "scheduled paths" in flow["solves"] and "holidays" in flow["not_for"]
+    hours = catalog.by_id()["platform.data.business-hours"]
+    assert "BusinessHours" in hours["solves"] and "automation" in hours["serves"]
+    expected = json.loads(EXPECTED.read_text(encoding="utf-8"))
+    d2 = next(r for r in expected["requirements"] if r["id"] == "D2")
+    assert "platform.flow.record-triggered" in d2["accepted_choices"]
