@@ -7,7 +7,7 @@
 # report (scripts/design.py) so a choice is never based on an old limit or license unnoticed.
 # Limits are qualitative on purpose: exact numbers change by release and edition; the source has them.
 
-catalog_version: "2026.12-1"
+catalog_version: "2026.12-2"
 
 features:
   # --- Platform: data model ------------------------------------------------------------------
@@ -83,6 +83,18 @@ features:
     source: https://help.salesforce.com/s/articleView?id=sf.customize_recordtype.htm&type=5
     reviewed_on: null
 
+  - id: platform.data.business-hours
+    name: Business hours and holidays
+    cloud: platform
+    serves: [data, automation, process]
+    solves: The organization's working hours and holidays, kept in Setup; Apex (the BusinessHours class) adds working time to a date skipping nights, weekends and holidays, and entitlements use them for SLAs.
+    license: Any Salesforce license.
+    not_for: Working-day arithmetic in a flow alone (Flow has no function for it); call Apex from the flow.
+    limits: [Holidays are maintained by an admin in Setup; recurring holidays need their own rules.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.customize_supporthours.htm&type=5
+    reviewed_on: null
+
   - id: platform.data.custom-metadata
     name: Custom metadata type
     cloud: platform
@@ -100,10 +112,10 @@ features:
     name: Record-triggered flow
     cloud: platform
     serves: [automation, process]
-    solves: Declarative automation when a record is created, updated or deleted (before or after save).
+    solves: Declarative automation when a record is created, updated or deleted (before or after save); with scheduled paths, actions that run later relative to a date on the record (such as a reminder one day before a due date).
     license: Any Salesforce license.
-    not_for: Logic that needs complex queries over many related records in bulk, or heavy computation; use Apex.
-    limits: [Runs inside the same transaction and governor limits as Apex.]
+    not_for: Logic that needs complex queries over many related records in bulk, or heavy computation such as working-day arithmetic with holidays; use Apex, called from the flow as an action.
+    limits: [Runs inside the same transaction and governor limits as Apex; scheduled paths run asynchronously and count against hourly limits.]
     legacy: false
     source: https://help.salesforce.com/s/articleView?id=sf.flow_concepts_trigger_record.htm&type=5
     reviewed_on: null

@@ -12,7 +12,8 @@ the least privilege it needs, and stops at four points for a person to decide.
 **Status:** M3 (catalog and design) is complete: `/design` maps each requirement to Salesforce
 features from a curated catalog, with `solution-architect` (Sonnet) in parallel, `solution-decider`
 (Opus) only for the hard items and an independent `solution-reviewer` (Sonnet); the consultant's
-approval writes the `requirements.yaml` Org Assessment runs ([docs/design.md](docs/design.md)).
+approval writes the `requirements.yaml` Org Assessment runs ([docs/design.md](docs/design.md); first real
+run, findings included, in [docs/evidence](docs/evidence/design-2026-12-29.md)).
 Before it: `/extract` finds the requirements, each with its source sentence
 ([docs/extraction.md](docs/extraction.md), first real run in
 [docs/evidence](docs/evidence/extraction-2026-12-29.md)); documents are read and anonymised on the
@@ -107,6 +108,7 @@ A real client starts with [docs/setup.md](docs/setup.md).
 - [x] M2 · Extraction and consolidation: `req-extractor` in parallel, `req-consolidator`, conflicts and questions, evaluation set
 - [x] M3 · Catalog and design: feature catalog, architect, decider (hard items only), reviewer, decision 1, `requirements.yaml`
 - [x] M3.1 · Answers: the consultant's answers reach the requirements (reconsolidation) and the design; stricter conductors; an out-of-date design never blocks the extraction and is never approved
+- [x] M3.3 · Lessons of the first real design: scheduled paths and business hours in the catalog, evaluation set corrected
 - [ ] M4 · End to end: `/delivery`, the engines pinned by tag, the pipeline's client mode
 - [ ] M5 · Models and cost: evaluation set, model per agent, batch size, cost cap
 - [ ] M6 · Showcase and guide: the site, the user guide and the build story
