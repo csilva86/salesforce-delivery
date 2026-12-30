@@ -81,3 +81,28 @@ The automated tests (`tests/test_extract.py`) run the same path with
 stand-in agents: a correct one passes, and each kind of faulty output (a
 foreign source, a dropped chunk, an invented placeholder, a lost source, an
 unaccounted item) is caught.
+
+## Answers and reconsolidation (M3.1)
+
+The questions in `functional-requirements.json` are the consultant's. They
+answer them in the `answer` field, in their own editor, writing names as the
+placeholders of the text (`[PESSOA_1]`) or as roles. Then `/extract` again:
+
+1. `extract.py status` sees answered questions not applied yet;
+2. `extract.py reconsolidate` refuses an answer that contains a client name
+   (from `privado/termos.txt`), an e-mail, a document number or a phone (G2;
+   it prints only the question id), keeps a copy of the current file and hands
+   over to `req-consolidator` in reconsolidation mode;
+3. the consolidator applies the answers: it refines requirements in place,
+   adds requirements born of an answer (`from_answers`, sources = what the
+   question was about) and marks each answer `applied_to`;
+4. `finalize` checks that every requirement id survived, no answer was
+   changed, every answer was applied and every new requirement points at its
+   answer and its sources.
+
+Until the answers are applied, `/design` does not start (`design.py plan`
+runs `finalize`). The design then receives the answers as facts
+(`answered_questions` in each batch).
+
+The conductor never reads the requirements or offers to write one: a new or
+changed requirement comes only through an answer and the consolidator.

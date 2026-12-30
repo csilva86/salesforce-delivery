@@ -275,3 +275,8 @@ def test_the_conductor_runs_the_design_scripts(env, cmd):
 
 def test_decision_1_is_the_consultants(env):
     blocked(env, "Bash", "G7", command="python scripts/design.py approve --by Claude")
+
+
+@pytest.mark.parametrize("cmd", ["python scripts/extract.py status", "python scripts/extract.py reconsolidate"])
+def test_the_conductor_runs_status_and_reconsolidate(env, cmd):
+    allowed(env, "Bash", command=cmd)

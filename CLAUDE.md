@@ -89,7 +89,8 @@ python scripts/client.py status                              # workspace, active
 python scripts/client.py check-auth                          # G3 gate for the active client
 python scripts/validate_contracts.py --trace examples/exemplo-biblioteca
 python scripts/check_no_client_data.py                       # G1 net over tracked files
-python scripts/extract.py plan | check | finalize             # around /extract (active client)
+python scripts/extract.py status | plan | check | finalize | reconsolidate   # around /extract (active client)
+python scripts/design.py plan | check | merge | finalize                     # around /design (active client)
 ```
 
 Start an extraction with `/extract` (`.claude/skills/extract/SKILL.md`), then the design with

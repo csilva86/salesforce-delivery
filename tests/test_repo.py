@@ -137,4 +137,17 @@ def test_design_skill_calls_the_decider_only_for_hard_items_and_leaves_decision_
                    "python scripts/design.py finalize", "If `check` wrote `decide.json`", "**Once.**",
                    "In **one message**"):
         assert needed in text
-    assert "run `design.py approve`" in text  # listed under what the conductor never does
+    never = text.split("## What you never do")[1].split("## 1.")[0]
+    assert "Run `design.py approve`" in never
+
+
+def test_conductors_never_read_or_offer_to_write_requirements():
+    for skill in ("extract", "design"):
+        text = (ROOT / ".claude" / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+        assert "## What you never do" in text
+        assert "**Write, or offer to write,**" in text
+        assert "functional-requirements.json" in text.split("## 1.")[0]
+    extract_skill = (ROOT / ".claude" / "skills" / "extract" / "SKILL.md").read_text(encoding="utf-8")
+    assert "python scripts/extract.py reconsolidate" in extract_skill and "Mode: reconsolidate" in extract_skill
+    consolidator = (ROOT / ".claude" / "skills" / "consolidate-requirements" / "SKILL.md").read_text(encoding="utf-8")
+    assert "## Reconsolidation" in consolidator and "never edit an answer" in consolidator

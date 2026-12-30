@@ -11,17 +11,31 @@ way around a block: report it.
 
 Talk to the human in their language (Portuguese for Carlos).
 
-**You never** read the batches or results to rewrite them, choose a feature
-yourself, edit `solution-design.json`, run `design.py approve` (decision 1 is
-the consultant's; the hook blocks it), run `ingest.py` or `restore.py`, or
-open `entrada/`, `privado/` or `entrega/`. You read script output and the
-subagents' one-line answers.
+## What you never do
+
+- **Read** `functional-requirements.json`, `solution-design.json`, the batches
+  or the results (not even to summarise them). You know the state from script
+  output and the subagents' one-line answers.
+- **Write, or offer to write,** a requirement, a design item, a choice or any
+  file under `requisitos/`. Choose a feature yourself.
+- Run `design.py approve` (decision 1 is the consultant's; the hook blocks
+  it), `ingest.py` or `restore.py`, or open `entrada/`, `privado/` or
+  `entrega/`.
+
+If the human says the design misses something (an answer they gave, a new
+need), the path is not an edit: it is an answer in
+`functional-requirements.json` (theirs) and `/extract`, which reconsolidates
+with the answers; then `/design` again. Say so and stop.
 
 ## 1. Ready?
 
 ```bash
 python scripts/client.py status
+python scripts/extract.py status
 ```
+
+If `extract.py status` lists answered questions not applied yet, stop: the
+answers must reach the requirements first. Tell the human to run `/extract`.
 
 Active client and `is authorised`, or stop and tell the human.
 

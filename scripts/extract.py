@@ -8,6 +8,8 @@ cannot point it at another client (G4).
     python scripts/extract.py plan [--max-chunks 12] [--max-chars 6000] [--force]
     python scripts/extract.py check
     python scripts/extract.py finalize
+    python scripts/extract.py status
+    python scripts/extract.py reconsolidate
     python scripts/extract.py score --expected examples/avaliacao/extracao-esperada.json
 
 plan      Splits the approved chunks.json into batches (requisitos/extraction/batch-NN.json),
@@ -19,6 +21,13 @@ check     Validates every batch-NN.result.json: schema, ids, sources inside the 
 finalize  Validates functional-requirements.json written by req-consolidator: schema,
           the chain to chunks.json, every extractor requirement merged or dropped
           with a reason, sources kept, placeholders known. Moves the run to design.
+status    Where the extraction stands and what comes next (the conductor starts here).
+reconsolidate
+          When the consultant answered questions (the `answer` field): refuses answers that
+          contain client names, e-mails or numbers (G2; only question ids are printed), keeps a
+          copy of the current file, and hands over to req-consolidator in reconsolidation mode.
+          finalize then accepts requirements born of answers (`from_answers`), keeps every
+          requirement id and every answer, and needs every answer applied (`applied_to`).
 score     Compares the requirements with an expected list (the evaluation set): each
           expected requirement must be found, citing the chunk it comes from.
 
@@ -246,11 +255,28 @@ def cmd_finalize() -> tuple[bool, str]:
         chunk_text = {c["id"]: c["text"] + " " + c["section"] for c in chunks["chunks"]}
         known_ph = set().union(*(placeholders(t) for t in chunk_text.values()))
         accounted: dict[str, str] = {}
+        questions = {q["id"]: q for q in fr["questions"]}
+        answered = {qid for qid, q in questions.items() if q["answer"]}
+        fr_ids = {r["id"] for r in fr["requirements"]}
+        fr_sources = {r["id"]: set(r["sources"]) for r in fr["requirements"]}
         for r in fr["requirements"]:
-            merged = r.get("merged_from")
-            if not merged:
-                problems.append(f"{r['id']}: merged_from is empty; every requirement comes from the extractors")
-                continue
+            merged = r.get("merged_from") or []
+            answers = r.get("from_answers") or []
+            if not merged and not answers:
+                problems.append(f"{r['id']}: comes from no extractor item (merged_from) and no answer (from_answers)")
+            for qid in answers:
+                if qid not in answered:
+                    problems.append(f"{r['id']}: from_answers {qid} is not an answered question")
+            if answers and not merged:
+                # A requirement born of an answer points at what the question was about.
+                allowed = set()
+                for qid in answers:
+                    for ref in questions.get(qid, {}).get("about", []):
+                        allowed |= {ref} if ref.startswith("C-") else fr_sources.get(ref, set())
+                extra = set(r["sources"]) - allowed
+                if extra:
+                    problems.append(f"{r['id']}: sources {', '.join(sorted(extra))} are not what "
+                                    f"{', '.join(answers)} was about")
             for lid in merged:
                 if lid not in local:
                     problems.append(f"{r['id']}: merged_from {lid} is not an extractor requirement")
@@ -264,6 +290,26 @@ def cmd_finalize() -> tuple[bool, str]:
             text = " ".join([r["statement"], r.get("actor") or "", *r.get("acceptance", [])])
             for ph in placeholders(text) - known_ph:
                 problems.append(f"{r['id']}: placeholder {ph} is not in the document")
+        for qid in sorted(answered):
+            q = questions[qid]
+            if "applied_to" not in q:
+                problems.append(f"{qid} was answered but not applied yet: run the reconsolidation "
+                                "(`python scripts/extract.py reconsolidate`, then req-consolidator)")
+            for rid in q.get("applied_to", []):
+                if rid not in fr_ids:
+                    problems.append(f"{qid}: applied_to {rid} is not a requirement")
+        previous = extraction_dir(folder) / "functional-requirements.previous.json"
+        if previous.exists():
+            before = load(previous)
+            for r in before["requirements"]:
+                if r["id"] not in fr_ids:
+                    problems.append(f"{r['id']} disappeared in the reconsolidation; requirement ids stay stable")
+            for q in before["questions"]:
+                now = questions.get(q["id"])
+                if now is None:
+                    problems.append(f"{q['id']} disappeared in the reconsolidation")
+                elif q["answer"] and now["answer"] != q["answer"]:
+                    problems.append(f"{q['id']}: the consultant's answer was changed; answers are the consultant's")
         for d in fr.get("dropped", []):
             if d["id"] not in local:
                 problems.append(f"dropped {d['id']} is not an extractor requirement")
@@ -277,10 +323,87 @@ def cmd_finalize() -> tuple[bool, str]:
         return False, "functional-requirements.json: FAIL\n" + "\n".join(f"  - {p}" for p in problems)
     state.set_stage(folder, "design")
     open_q = [q for q in fr["questions"] if not q["answer"]]
+    from_answers = [r["id"] for r in fr["requirements"] if r.get("from_answers")]
     return True, (f"functional-requirements.json: OK. {len(fr['requirements'])} requirements, "
                   f"{len(fr['conflicts'])} conflicts, {len(open_q)} open questions, "
-                  f"{len(fr.get('dropped', []))} dropped.\n"
-                  "The consultant answers the questions and resolves the conflicts; the design starts in M3.")
+                  f"{len(fr.get('dropped', []))} dropped"
+                  + (f", {len(from_answers)} from the consultant's answers ({', '.join(from_answers)})" if from_answers else "")
+                  + ".\nThe consultant answers the questions and resolves the conflicts; then /design.")
+
+
+# --- answers (M3.1) ----------------------------------------------------------------------
+
+
+def pending_answers(fr: dict) -> list[str]:
+    return [q["id"] for q in fr["questions"] if q["answer"] and "applied_to" not in q]
+
+
+def answer_problems(folder: Path, fr: dict) -> list[str]:
+    """G2 for the consultant's own text: answers go to the model, so they must be anonymised too.
+    Only question ids are printed, never what was found."""
+    from delivery.anonymize import PATTERNS, TermsError, parse_terms, term_regex
+
+    terms_path = folder / "privado" / "termos.txt"
+    try:
+        terms = parse_terms(terms_path.read_text(encoding="utf-8-sig")) if terms_path.exists() else []
+    except TermsError:
+        terms = []
+    rules = [rx for _, rx in PATTERNS] + [term_regex(term) for _, term in terms]
+    out = []
+    for q in fr["questions"]:
+        text = PLACEHOLDER.sub(" ", q["answer"] or "")
+        if any(rx.search(text) for rx in rules):
+            out.append(f"G2: the answer to {q['id']} contains a client name, e-mail, document number, phone or "
+                       "address. Write it with the placeholders of the text ([PESSOA_1], [EMPRESA_1]) or with roles.")
+    return out
+
+
+def cmd_reconsolidate() -> str:
+    folder = active_folder()
+    path = req_dir(folder) / "functional-requirements.json"
+    if not path.exists():
+        raise ExtractError("No functional-requirements.json yet: run the extraction first.")
+    ok, msg = cmd_check()
+    if not ok:
+        raise ExtractError(msg)
+    fr = load(path)
+    pending = pending_answers(fr)
+    if not pending:
+        raise ExtractError("No answered question waits to be applied. Nothing to reconsolidate.")
+    problems = answer_problems(folder, fr)
+    if problems:
+        raise ExtractError("\n".join(problems))
+    write(extraction_dir(folder) / "functional-requirements.previous.json", fr)
+    state.set_stage(folder, "consolidate")
+    return (f"Answers to apply: {', '.join(pending)}.\n"
+            f"Folder: {req_dir(folder)}\n"
+            "Next: one req-consolidator with `Mode: reconsolidate`; then `python scripts/extract.py finalize`.")
+
+
+def cmd_status() -> str:
+    folder = active_folder()
+    req = req_dir(folder)
+    chunks = req / "chunks.json"
+    if not chunks.exists():
+        return "Next: the consultant reads and anonymises the document (ingest.py read, then approve)."
+    if (load(chunks).get("anonymization") or {}).get("status") != "approved":
+        return "Next: the consultant reviews privado/revisao.md and runs ingest.py approve."
+    batches = sorted(extraction_dir(folder).glob("batch-[0-9][0-9].json")) if extraction_dir(folder).exists() else []
+    if not batches:
+        return "Next: extraction (plan, then the extractors)."
+    missing = [b.stem.split("-")[1] for b in batches if not b.with_name(b.stem + ".result.json").exists()]
+    if missing:
+        return f"Next: extractors for batches {', '.join(missing)} (then check)."
+    fr_path = req / "functional-requirements.json"
+    if not fr_path.exists():
+        return "Next: check, then req-consolidator."
+    fr = load(fr_path)
+    pending = pending_answers(fr)
+    if pending:
+        return (f"Answered questions not applied yet: {', '.join(pending)}.\n"
+                "Next: python scripts/extract.py reconsolidate, then req-consolidator (Mode: reconsolidate).")
+    ok, msg = cmd_finalize()
+    return ("Requirements are final.\n" if ok else "Requirements need attention:\n") + msg
 
 
 # --- score --------------------------------------------------------------------------------
@@ -335,12 +458,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--force", action="store_true")
     sub.add_parser("check")
     sub.add_parser("finalize")
+    sub.add_parser("status")
+    sub.add_parser("reconsolidate")
     s = sub.add_parser("score")
     s.add_argument("--expected", required=True)
     args = parser.parse_args(argv)
     try:
         if args.cmd == "plan":
             print(cmd_plan(args.max_chunks, args.max_chars, args.force))
+            return 0
+        if args.cmd == "status":
+            print(cmd_status())
+            return 0
+        if args.cmd == "reconsolidate":
+            print(cmd_reconsolidate())
             return 0
         if args.cmd == "check":
             ok, msg = cmd_check()
