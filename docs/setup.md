@@ -13,7 +13,12 @@ python -m pytest -q
 
 ## 2. Choose the workspace (once)
 
-Create a folder that is not inside any git repository, then:
+Create a folder that is not inside any git repository **and not inside a
+folder synced to the cloud** (OneDrive, Google Drive, Dropbox): a synced
+folder sends the client's documents to that provider. On Windows, the
+Desktop and Documents are often synced by OneDrive; a folder such as
+`C:\Users\<you>\Clientes` is not. `init` refuses a git repository but cannot
+tell whether a folder is synced, so this choice is yours. Then:
 
 ```powershell
 python scripts/client.py init "C:\Users\<you>\Clientes"

@@ -177,6 +177,98 @@
                 }
               }
             }
+          },
+          "hard": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reason"
+            ],
+            "description": "Set by the architect for the decider (M3): a tie, a conflict, or a dependency on a license or a limit.",
+            "properties": {
+              "reason": {
+                "enum": [
+                  "tie",
+                  "conflict",
+                  "license",
+                  "limit",
+                  "open-question"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "area",
+                "what",
+                "how",
+                "severity"
+              ],
+              "properties": {
+                "area": {
+                  "enum": [
+                    "licenses-users",
+                    "permissions",
+                    "objects-config",
+                    "automations",
+                    "limits"
+                  ]
+                },
+                "what": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "how": {
+                  "enum": [
+                    "code",
+                    "judgement"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ]
+                },
+                "rule": {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "if": {
+                "properties": {
+                  "how": {
+                    "const": "code"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "rule"
+                ]
+              },
+              "description": "An Org Assessment check without its id; scripts/design.py numbers it when it writes requirements.yaml."
+            },
+            "description": "How Org Assessment will verify the org for this requirement (M3). Becomes the rule's checks in requirements.yaml."
           }
         }
       }

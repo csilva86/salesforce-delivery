@@ -68,6 +68,8 @@ SEALED_WORD = re.compile(r"(?<![\w-])(entrada|privado|entrega|mapa\.json)(?![\w-
 HUMAN_ONLY = re.compile(r"client(?:\.py)?\b[^\n;&|]*?\b(init|new|use)\b", re.I)
 # ingest.py opens entrada/ and privado/; restore.py writes real names into entrega/ (G2).
 HUMAN_ONLY_SCRIPTS = re.compile(r"(?<![\w-])(ingest|restore)(?:\.py)?(?![\w-])", re.I)
+# The four decision points are the consultant's (G7): decision 1 is `design.py approve`.
+HUMAN_DECISIONS = re.compile(r"design(?:\.py)?\b[^\n;&|]*?\bapprove\b", re.I)
 SECRET_PATH = re.compile(
     r"(?:^|[\s/\\\"'=])(?:\.sfdx?|\.sf|\.ssh|\.aws)(?:[/\\]|$|\s)"
     r"|(?:^|[\s/\\\"'=])\.env(?:\.[\w.-]+)?(?:$|\s|[\"'])"
@@ -347,6 +349,9 @@ def check_shell(command: object) -> None:
     if HUMAN_ONLY_SCRIPTS.search(command):
         block("G2: `scripts/ingest.py` and `scripts/restore.py` open the original document, the anonymisation map "
               "and the real names. Only a person runs them, in their own terminal.")
+    if HUMAN_DECISIONS.search(command):
+        block("G7: `design.py approve` records decision 1 (the solution design) and writes requirements.yaml. "
+              "Only the consultant runs it, in their own terminal.")
     if SF_MENTION.search(command):
         block("G5: the requirements engine never touches an org. Org reads are Org Assessment's job.")
     if NETWORK_TOOL.search(command) or PY_NETWORK.search(command):

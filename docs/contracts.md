@@ -8,8 +8,8 @@ changes, the CI of the producer and of the consumer fails before a run does.
 | --- | --- | --- | --- |
 | `requisitos/chunks.json` | `scripts/ingest.py` (M1) | `req-extractor` | Anonymised chunks, each with an id, section and page (or sheet and row); the consultant's review of the anonymisation; OCR confidence when scanned (M1.1) |
 | `requisitos/functional-requirements.json` | `req-consolidator` (M2) | `solution-architect` | Functional requirements, each with the chunks it came from and the extractor items it merged; conflicts, questions and dropped items |
-| `requisitos/solution-design.json` | `solution-architect`, `solution-decider`, `solution-reviewer` (M3) | consultant (decision 1), YAML generator | Per requirement: technical requirement, options from the catalog, choice, rationale, licenses, limits, review |
-| `requisitos/requirements.yaml` | generator, from the approved design (M3) | Org Assessment | Business rules and checks in Org Assessment's format, plus `origin` (the requirements behind each rule) |
+| `requisitos/solution-design.json` | `design.py merge` from `solution-architect`, `solution-decider`, `solution-reviewer` (M3) | consultant (decision 1), `design.py approve` | Per requirement: technical requirement, options from the catalog, choice, rationale, licenses, limits, hard flag, the Org Assessment checks, review |
+| `requisitos/requirements.yaml` | `design.py approve`, from the approved design (M3) | Org Assessment | Business rules and checks in Org Assessment's format, plus `origin` (the requirements behind each rule) |
 | `avaliacao/gaps.json` | Org Assessment | consultant (decision 2), pipeline | Gaps with evidence and the rule they belong to |
 | `run-state.json` | orchestrator scripts | orchestrator | Stage, the four decisions, the token budget and the cost per step |
 
@@ -17,7 +17,10 @@ Inside the requirements engine, two more files have schemas (M2):
 `extraction/batch-NN.json` (`batch.schema.json`, one batch of chunks for one
 extractor) and `extraction/batch-NN.result.json`
 (`extracted-batch.schema.json`, what that extractor found, with every chunk
-used or skipped).
+used or skipped). The design adds `design/arch-NN.result.json`
+(`design-result.schema.json`), `design/decide.result.json`
+(`decide-result.schema.json`) and `design/review-NN.result.json`
+(`review-result.schema.json`); the catalog has `catalog.schema.json`.
 
 ## The chain
 

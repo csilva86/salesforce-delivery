@@ -1,0 +1,477 @@
+# Salesforce feature catalog (G8: a design option or choice is an id from this file).
+#
+# Each feature: what it solves, which requirement categories it serves, the license it needs,
+# when not to use it, limits worth knowing, whether it is legacy, and its official documentation.
+# reviewed_on: the date a person last checked the entry against its source; null = not yet
+# reviewed. Entries never reviewed, or reviewed more than a year ago, show up in the design
+# report (scripts/design.py) so a choice is never based on an old limit or license unnoticed.
+# Limits are qualitative on purpose: exact numbers change by release and edition; the source has them.
+
+catalog_version: "2026.12-1"
+
+features:
+  # --- Platform: data model ------------------------------------------------------------------
+  - id: platform.data.custom-object
+    name: Custom object
+    cloud: platform
+    serves: [data]
+    solves: Store a business entity the standard objects do not cover, with its own fields, page and access.
+    license: Any Salesforce license (custom objects count against the edition's limit).
+    not_for: Data that fits a standard object (Account, Contact, Case, Opportunity, Lead).
+    limits: [Custom objects per org depend on the edition.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.dev_objectcreate_task_parent.htm&type=5
+    reviewed_on: null
+
+  - id: platform.data.custom-field
+    name: Custom field
+    cloud: platform
+    serves: [data]
+    solves: Add an attribute to a standard or custom object.
+    license: Any Salesforce license.
+    not_for: Values derived from other fields (formula) or totals of child records (roll-up summary).
+    limits: [Custom fields per object depend on the edition.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.adding_fields.htm&type=5
+    reviewed_on: null
+
+  - id: platform.data.validation-rule
+    name: Validation rule
+    cloud: platform
+    serves: [data, process]
+    solves: Refuse a save when a record's own values (or its parents') break a rule, with a message to the user.
+    license: Any Salesforce license.
+    not_for: Rules that depend on counting or reading sibling or child records; use a trigger or flow.
+    limits: [Sees only the record being saved and its parents through lookups.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.fields_about_field_validation.htm&type=5
+    reviewed_on: null
+
+  - id: platform.data.formula-field
+    name: Formula field
+    cloud: platform
+    serves: [data, reporting]
+    solves: Show a value calculated from the record and its parents, always up to date, without automation.
+    license: Any Salesforce license.
+    not_for: Values that must be stored at a moment in time, or totals of child records.
+    limits: [Formula size and cross-object references are limited.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.customize_formulas.htm&type=5
+    reviewed_on: null
+
+  - id: platform.data.roll-up-summary
+    name: Roll-up summary field
+    cloud: platform
+    serves: [data, reporting, automation]
+    solves: Count, sum, minimum or maximum of child records on the parent, for master-detail relationships.
+    license: Any Salesforce license.
+    not_for: Lookup relationships (no native roll-up); use a trigger or flow.
+    limits: [Only on the master of a master-detail relationship; a limited number per object.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.fields_about_roll_up_summary_fields.htm&type=5
+    reviewed_on: null
+
+  - id: platform.data.record-type
+    name: Record type
+    cloud: platform
+    serves: [data, ui, process]
+    solves: Different picklist values, page layouts and processes for kinds of records on the same object.
+    license: Any Salesforce license.
+    not_for: Access control (use permission sets and sharing).
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.customize_recordtype.htm&type=5
+    reviewed_on: null
+
+  - id: platform.data.custom-metadata
+    name: Custom metadata type
+    cloud: platform
+    serves: [data, automation]
+    solves: Configuration that admins change without code and that deploys with the metadata (bands, mappings, thresholds).
+    license: Any Salesforce license.
+    not_for: Business data that users create every day.
+    limits: [Records are read without counting against query limits; writes from Apex are asynchronous deploys.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.custommetadatatypes_overview.htm&type=5
+    reviewed_on: null
+
+  # --- Platform: automation ------------------------------------------------------------------
+  - id: platform.flow.record-triggered
+    name: Record-triggered flow
+    cloud: platform
+    serves: [automation, process]
+    solves: Declarative automation when a record is created, updated or deleted (before or after save).
+    license: Any Salesforce license.
+    not_for: Logic that needs complex queries over many related records in bulk, or heavy computation; use Apex.
+    limits: [Runs inside the same transaction and governor limits as Apex.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.flow_concepts_trigger_record.htm&type=5
+    reviewed_on: null
+
+  - id: platform.flow.scheduled
+    name: Schedule-triggered flow
+    cloud: platform
+    serves: [automation, process]
+    solves: Run an automation on a schedule (daily, weekly) over the records that match a filter, such as sending reminders.
+    license: Any Salesforce license.
+    not_for: Large volumes that need batching control; use scheduled or batch Apex.
+    limits: [Daily limits on scheduled flow interviews and on e-mails sent by the org.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.flow_concepts_trigger_schedule.htm&type=5
+    reviewed_on: null
+
+  - id: platform.flow.screen
+    name: Screen flow
+    cloud: platform
+    serves: [ui, process]
+    solves: A guided, multi-step form or wizard for users, without code.
+    license: Any Salesforce license.
+    not_for: Highly interactive or custom interfaces; use Lightning Web Components.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.flow_concepts_type_screen.htm&type=5
+    reviewed_on: null
+
+  - id: platform.approval.process
+    name: Approval process
+    cloud: platform
+    serves: [process]
+    solves: Route a record for approval through one or more approvers, with lock, history and actions per step.
+    license: Any Salesforce license.
+    not_for: Simple notifications with no decision.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.approvals_getting_started.htm&type=5
+    reviewed_on: null
+
+  - id: platform.apex.trigger
+    name: Apex trigger
+    cloud: platform
+    serves: [automation, data, process]
+    solves: Code that runs on record save, for rules that count or read related records in bulk, or that flows handle poorly.
+    license: Any license with Apex (not Essentials or Professional without API add-ons).
+    not_for: What a validation rule, formula or flow does simply; code needs developers and tests.
+    limits: [Governor limits per transaction (queries, DML, CPU); 75% test coverage to deploy.]
+    legacy: false
+    source: https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_triggers.htm
+    reviewed_on: null
+
+  - id: platform.apex.async
+    name: Batch and scheduled Apex
+    cloud: platform
+    serves: [automation, integration]
+    solves: Process large volumes of records in chunks, on a schedule or on demand.
+    license: Any license with Apex.
+    not_for: Small daily jobs a scheduled flow handles.
+    limits: [Limits on concurrent batch jobs and scheduled jobs per org.]
+    legacy: false
+    source: https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_batch_interface.htm
+    reviewed_on: null
+
+  # --- Platform: user interface --------------------------------------------------------------
+  - id: platform.ui.lightning-page
+    name: Lightning page (Lightning App Builder, Dynamic Forms)
+    cloud: platform
+    serves: [ui]
+    solves: Arrange record, app and home pages, and show fields or components only when conditions hold, without code.
+    license: Any Salesforce license.
+    not_for: Behaviour that standard components cannot provide.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.lightning_app_builder_overview.htm&type=5
+    reviewed_on: null
+
+  - id: platform.lwc.component
+    name: Lightning Web Component
+    cloud: platform
+    serves: [ui, integration]
+    solves: A custom user interface component when standard pages, Dynamic Forms and screen flows are not enough.
+    license: Any Salesforce license.
+    not_for: What a Lightning page, Dynamic Forms or a screen flow can do.
+    limits: [Needs developers and Jest tests.]
+    legacy: false
+    source: https://developer.salesforce.com/docs/platform/lwc/guide
+    reviewed_on: null
+
+  - id: platform.legacy.visualforce
+    name: Visualforce page (legacy)
+    cloud: platform
+    serves: [ui]
+    solves: Keep or extend an existing Visualforce page, or render a PDF from a page.
+    license: Any Salesforce license.
+    not_for: New user interfaces; use Lightning Web Components.
+    limits: [Legacy technology; Salesforce invests in Lightning.]
+    legacy: true
+    source: https://developer.salesforce.com/docs/atlas.en-us.pages.meta/pages/pages_intro.htm
+    reviewed_on: null
+
+  - id: platform.legacy.aura
+    name: Aura component (legacy)
+    cloud: platform
+    serves: [ui]
+    solves: Keep or extend an existing Aura component.
+    license: Any Salesforce license.
+    not_for: New components; use Lightning Web Components.
+    limits: [Legacy technology.]
+    legacy: true
+    source: https://developer.salesforce.com/docs/atlas.en-us.lightning.meta/lightning/intro_framework.htm
+    reviewed_on: null
+
+  # --- Platform: security ----------------------------------------------------------------------
+  - id: platform.security.permission-set
+    name: Permission set (and permission set group)
+    cloud: platform
+    serves: [security]
+    solves: Give users object, field and feature permissions by job, on top of a minimal profile.
+    license: Any Salesforce license.
+    not_for: Record-level visibility (use org-wide defaults and sharing).
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.perm_sets_overview.htm&type=5
+    reviewed_on: null
+
+  - id: platform.security.org-wide-default
+    name: Organization-wide defaults
+    cloud: platform
+    serves: [security]
+    solves: The baseline record visibility per object (private, read only, read/write).
+    license: Any Salesforce license.
+    not_for: Opening access to specific groups (use sharing rules on top).
+    limits: [Changing them on large objects recalculates sharing.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.security_owd_about.htm&type=5
+    reviewed_on: null
+
+  - id: platform.security.sharing-rule
+    name: Sharing rule
+    cloud: platform
+    serves: [security]
+    solves: Open record access to roles or groups by owner or by criteria, above the org-wide defaults.
+    license: Any Salesforce license.
+    not_for: Object or field permissions (use permission sets).
+    limits: [A limited number of sharing rules per object.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.security_about_sharing_rules.htm&type=5
+    reviewed_on: null
+
+  # --- Platform: analytics ---------------------------------------------------------------------
+  - id: platform.reports.report
+    name: Report
+    cloud: platform
+    serves: [reporting]
+    solves: List, group and summarise records with filters, for users to run or subscribe to.
+    license: Any Salesforce license.
+    not_for: Complex cross-object analytics on very large volumes (CRM Analytics).
+    limits: [Row limits in the report view and exports.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.reports_overview.htm&type=5
+    reviewed_on: null
+
+  - id: platform.reports.dashboard
+    name: Dashboard
+    cloud: platform
+    serves: [reporting]
+    solves: Charts and tables of reports on one page for a team or a manager, refreshed and subscribable.
+    license: Any Salesforce license.
+    not_for: Operational lists users act on record by record (use list views or reports).
+    limits: [A limited number of components per dashboard; dynamic dashboards depend on the edition.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.dashboards_overview.htm&type=5
+    reviewed_on: null
+
+  # --- Platform: integration -------------------------------------------------------------------
+  - id: platform.integration.rest-api
+    name: REST API
+    cloud: platform
+    serves: [integration]
+    solves: Let an external system read and write Salesforce records over HTTPS.
+    license: Editions with API access, and an integration user.
+    not_for: Pushing events out of Salesforce as they happen (use platform events).
+    limits: [Daily API request allocation per org.]
+    legacy: false
+    source: https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/intro_rest.htm
+    reviewed_on: null
+
+  - id: platform.integration.apex-rest
+    name: Apex REST service
+    cloud: platform
+    serves: [integration]
+    solves: A custom HTTPS endpoint with business logic for an external system, when the standard API is not enough.
+    license: Any license with Apex and API access.
+    not_for: Plain record reads and writes (use the REST API).
+    limits: [Governor limits and API allocation apply.]
+    legacy: false
+    source: https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_rest.htm
+    reviewed_on: null
+
+  - id: platform.integration.platform-events
+    name: Platform events
+    cloud: platform
+    serves: [integration, automation]
+    solves: Publish and subscribe to business events inside Salesforce and with external systems, decoupled and asynchronous.
+    license: Any Salesforce license; higher volumes need an add-on.
+    not_for: Synchronous request and response.
+    limits: [Hourly publish and daily delivery allocations.]
+    legacy: false
+    source: https://developer.salesforce.com/docs/atlas.en-us.platform_events.meta/platform_events/platform_events_intro.htm
+    reviewed_on: null
+
+  - id: platform.integration.named-credential
+    name: Named credential
+    cloud: platform
+    serves: [integration, security]
+    solves: Store an external endpoint and its authentication outside code, for callouts from Apex and flows.
+    license: Any Salesforce license.
+    not_for: Inbound integrations.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.named_credentials_about.htm&type=5
+    reviewed_on: null
+
+  # --- Sales Cloud -----------------------------------------------------------------------------
+  - id: sales.lead-management
+    name: Leads, web-to-lead and assignment rules
+    cloud: sales
+    serves: [process, data, automation]
+    solves: Capture prospects, route them to the right owner and convert them into accounts, contacts and opportunities.
+    license: Sales Cloud.
+    not_for: Existing customers' requests (use cases).
+    limits: [Daily web-to-lead limit.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.leads_overview.htm&type=5
+    reviewed_on: null
+
+  - id: sales.opportunity-management
+    name: Opportunities, stages and products
+    cloud: sales
+    serves: [process, data, reporting]
+    solves: Track deals through sales stages with amounts, products and close dates.
+    license: Sales Cloud.
+    not_for: Post-sale service work.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.opportunities_overview.htm&type=5
+    reviewed_on: null
+
+  - id: sales.forecasting
+    name: Collaborative forecasts
+    cloud: sales
+    serves: [reporting, process]
+    solves: Forecast revenue or quantity by period and team, with adjustments by managers.
+    license: Sales Cloud (Enterprise edition or higher).
+    not_for: Simple pipeline totals a report gives.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.forecasts3_overview.htm&type=5
+    reviewed_on: null
+
+  # --- Service Cloud ---------------------------------------------------------------------------
+  - id: service.case-management
+    name: Cases, queues and assignment rules
+    cloud: service
+    serves: [process, data, automation]
+    solves: Receive, route and work customer requests with status, owner, queues and history.
+    license: Service Cloud.
+    not_for: Internal tasks with no customer request.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.cases_overview.htm&type=5
+    reviewed_on: null
+
+  - id: service.email-to-case
+    name: Email-to-Case
+    cloud: service
+    serves: [integration, process]
+    solves: Turn e-mails sent to a support address into cases, keeping the thread.
+    license: Service Cloud.
+    not_for: Outbound e-mail campaigns.
+    limits: [Daily limit on e-mails converted.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.customizesupport_email.htm&type=5
+    reviewed_on: null
+
+  - id: service.entitlements-milestones
+    name: Entitlements and milestones (SLA)
+    cloud: service
+    serves: [process, automation, reporting]
+    solves: Track service levels on cases with response and resolution times, warnings and violations.
+    license: Service Cloud.
+    not_for: Deadlines unrelated to customer service.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.entitlements_overview.htm&type=5
+    reviewed_on: null
+
+  - id: service.omni-channel
+    name: Omni-Channel routing
+    cloud: service
+    serves: [process, automation]
+    solves: Push work (cases, chats, leads) to the available agent with the right skills and capacity.
+    license: Service Cloud.
+    not_for: Teams small enough for queues alone.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.omnichannel_intro.htm&type=5
+    reviewed_on: null
+
+  - id: service.knowledge
+    name: Salesforce Knowledge
+    cloud: service
+    serves: [data, process, ui]
+    solves: Write, approve and publish articles for agents and customers, linked to cases.
+    license: Service Cloud and the Knowledge User feature license for authors.
+    not_for: File storage with no article lifecycle.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.knowledge_whatis.htm&type=5
+    reviewed_on: null
+
+  # --- Experience Cloud and Commerce -----------------------------------------------------------
+  - id: experience.site
+    name: Experience Cloud site
+    cloud: experience
+    serves: [ui, security, process]
+    solves: A portal for customers or partners to see and act on their own records, with external logins.
+    license: Experience Cloud licenses for each external user (customer or partner community licenses).
+    not_for: Internal employees (they use the Lightning app).
+    limits: [Login and member licenses are counted per site and per month.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.networks_overview.htm&type=5
+    reviewed_on: null
+
+  - id: commerce.b2b-store
+    name: B2B Commerce store
+    cloud: commerce
+    serves: [ui, process, integration]
+    solves: An online store for business buyers with account-based pricing, catalogs and reorders.
+    license: B2B Commerce license.
+    not_for: A simple order form inside Salesforce for internal users.
+    limits: []
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.comm_intro.htm&type=5
+    reviewed_on: null
+
+  # --- Agentforce -------------------------------------------------------------------------------
+  - id: agentforce.agent
+    name: Agentforce agent with actions
+    cloud: agentforce
+    serves: [ai, process, ui]
+    solves: An AI agent for employees or customers that understands a request and runs actions (flows, Apex, prompt templates) with the user's permissions.
+    license: Agentforce (consumption-based) with Data Cloud provisioned.
+    not_for: Fixed, rule-based steps that a flow does deterministically.
+    limits: [Usage is consumed per conversation or action; agent tests before activation.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.copilot_intro.htm&type=5
+    reviewed_on: null
+
+  - id: agentforce.prompt-template
+    name: Prompt Builder template
+    cloud: agentforce
+    serves: [ai, ui]
+    solves: Generate text grounded in record data (summaries, e-mail drafts) from a template, inside a page, flow or agent.
+    license: Einstein generative AI features (included with Agentforce editions).
+    not_for: Decisions that must be exact and auditable; use rules or code.
+    limits: [Usage is consumed per generation.]
+    legacy: false
+    source: https://help.salesforce.com/s/articleView?id=sf.prompt_builder_about.htm&type=5
+    reviewed_on: null

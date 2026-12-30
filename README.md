@@ -9,12 +9,14 @@ the least privilege it needs, and stops at four points for a person to decide.
 > model sees only anonymised text, and nothing starts before the client authorises AI processing.
 > This repository holds only code, schemas, tests and a fictitious example.
 
-**Status:** M2 (extraction and consolidation) is complete: `/extract` runs one `req-extractor`
-(Haiku) per batch of anonymised chunks in parallel, then one `req-consolidator` (Sonnet), and
-scripts check every step: no chunk dropped silently, no source lost, no invented name
-([docs/extraction.md](docs/extraction.md)). Before it, M1 and M1.1 read docx, pdf (OCR included),
-xlsx and md into anonymised chunks that the consultant approves
-([docs/anonymisation.md](docs/anonymisation.md)), and M0 laid the guardrails and the contracts.
+**Status:** M3 (catalog and design) is complete: `/design` maps each requirement to Salesforce
+features from a curated catalog, with `solution-architect` (Sonnet) in parallel, `solution-decider`
+(Opus) only for the hard items and an independent `solution-reviewer` (Sonnet); the consultant's
+approval writes the `requirements.yaml` Org Assessment runs ([docs/design.md](docs/design.md)).
+Before it: `/extract` finds the requirements, each with its source sentence
+([docs/extraction.md](docs/extraction.md), first real run in
+[docs/evidence](docs/evidence/extraction-2026-12-29.md)); documents are read and anonymised on the
+machine ([docs/anonymisation.md](docs/anonymisation.md)); M0 laid the guardrails and the contracts.
 
 ## How it works
 
@@ -38,8 +40,8 @@ document that asked for it ([docs/contracts.md](docs/contracts.md)).
 | G4 | One client per run | Hook allows only the active client's folder |
 | G5 | Each engine with the least privilege | No `sf` here; the engines keep their own hooks |
 | G6 | Never production | The engines' org gates |
-| G7 | A person decides | Four decision points; git and gh read-only for agents |
-| G8 | No invented features | Design options are catalog ids (catalog in M3) |
+| G7 | A person decides | Four decision points (decision 1 is `design.py approve`, human-only); git and gh read-only for agents |
+| G8 | No invented features | `catalog/features.yaml` with official sources; `design.py check` refuses anything else |
 | G9 | Cost under control | Token budget per stage in `run-state.json` |
 
 ## Guardrails in action
@@ -103,7 +105,7 @@ A real client starts with [docs/setup.md](docs/setup.md).
 - [x] M1 · Reading and anonymisation: docx, pdf with text, xlsx and md into chunks; local map; review; restoring names
 - [x] M1.1 · OCR: scanned pdfs read on the machine, misreads caught, low-confidence chunks reviewed by the consultant
 - [x] M2 · Extraction and consolidation: `req-extractor` in parallel, `req-consolidator`, conflicts and questions, evaluation set
-- [ ] M3 · Catalog and design: feature catalog, architect, decider, reviewer, `requirements.yaml`
+- [x] M3 · Catalog and design: feature catalog, architect, decider (hard items only), reviewer, decision 1, `requirements.yaml`
 - [ ] M4 · End to end: `/delivery`, the engines pinned by tag, the pipeline's client mode
 - [ ] M5 · Models and cost: evaluation set, model per agent, batch size, cost cap
 - [ ] M6 · Showcase and guide: the site, the user guide and the build story

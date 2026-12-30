@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/csilva86/salesforce-delivery/schemas/v1/review-result.schema.json",
+  "title": "Reviews written by solution-reviewer for one batch of design items",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "batch",
+    "reviews"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "batch": {
+      "type": "string",
+      "pattern": "^[0-9]{2}$"
+    },
+    "reviews": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirement_id",
+          "status",
+          "findings"
+        ],
+        "properties": {
+          "requirement_id": {
+            "type": "string",
+            "pattern": "^FR-[0-9]{3}$"
+          },
+          "status": {
+            "enum": [
+              "approved",
+              "findings"
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
