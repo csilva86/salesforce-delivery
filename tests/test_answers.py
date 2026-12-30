@@ -179,3 +179,27 @@ def test_status_walks_the_steps(acme, capsys):  # noqa: F811
     fake_consolidator(acme)
     assert extract.main(["status"]) == 0
     assert "Requirements are final." in capsys.readouterr().out
+
+
+def test_a_design_written_before_new_requirements_does_not_block_the_extraction(reconsolidating, capsys):
+    """The first real M3.1 run: /design had run before the answers created a new requirement."""
+    import test_design
+
+    before = load(reconsolidating / "requisitos" / "extraction" / "functional-requirements.previous.json")
+    # A draft design for the requirements as they were, as the earlier /design left it.
+    old = {"schema_version": 1, "document_id": "DOC-01", "catalog_version": "x", "status": "draft",
+           "approved_by": None, "approved_on": None,
+           "items": [{**test_design.item_for(r), "review": {"status": "pending", "findings": []}}
+                     for r in before["requirements"]]}
+    dump(reconsolidating / "requisitos" / "solution-design.json", old)
+
+    fake_reconsolidator(reconsolidating)
+    capsys.readouterr()
+    assert extract.main(["finalize"]) == 0, capsys.readouterr().out
+
+    capsys.readouterr()
+    assert design.main(["approve", "--by", "Consultor"]) == 1
+    err = capsys.readouterr().err
+    assert "The design is out of date" in err and "no item for FR-006" in err
+    assert not (reconsolidating / "requisitos" / "requirements.yaml").exists()
+    assert design.main(["plan", "--force"]) == 0

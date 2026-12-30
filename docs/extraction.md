@@ -100,6 +100,10 @@ placeholders of the text (`[PESSOA_1]`) or as roles. Then `/extract` again:
    changed, every answer was applied and every new requirement points at its
    answer and its sources.
 
+A design written before the reconsolidation does not block it: the
+extraction's `finalize` checks the chain only up to the requirements, and the
+old design is replaced by the next `/design`, which `approve` requires.
+
 Until the answers are applied, `/design` does not start (`design.py plan`
 runs `finalize`). The design then receives the answers as facts
 (`answered_questions` in each batch).

@@ -420,6 +420,15 @@ def cmd_approve(by: str) -> str:
     if not path.exists():
         raise DesignError("No solution-design.json yet.")
     design = load(path)
+    fr_ids = [r["id"] for r in requirements(f)["requirements"]]
+    items = [i["requirement_id"] for i in design["items"]]
+    if sorted(fr_ids) != sorted(items):
+        missing = sorted(set(fr_ids) - set(items))
+        extra = sorted(set(items) - set(fr_ids))
+        raise DesignError("The design is out of date: the requirements changed after it was written"
+                          + (f" (no item for {', '.join(missing)})" if missing else "")
+                          + (f" (items for {', '.join(extra)}, no longer requirements)" if extra else "")
+                          + ". Run /design again (plan --force) before decision 1.")
     problems = []
     for item in design["items"]:
         rid = item["requirement_id"]

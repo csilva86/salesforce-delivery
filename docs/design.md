@@ -74,7 +74,9 @@ a decision for an item that was not hard, no choice without a person.
 
 `finalize` (reviewer): every item reviewed once; findings are listed.
 
-`approve` (consultant): every item has a choice from the catalog and among its
+`approve` (consultant): the design covers exactly the current requirements
+(a design written before a reconsolidation is out of date: `/design` again);
+every item has a choice from the catalog and among its
 options; nothing still waits for a person; every item approved by the
 reviewer, or decided by the consultant (`decided_by: consultant`), which
 overrides the findings and keeps them on record. Then `requirements.yaml` is
