@@ -248,7 +248,7 @@ def cmd_finalize() -> tuple[bool, str]:
         raise ExtractError("No functional-requirements.json yet; req-consolidator writes it.")
     problems = [f"functional-requirements.json: {p}" for p in errors(load(path), "functional-requirements.schema.json")]
     if not problems:
-        problems = trace(folder)
+        problems = trace(folder, upto="fr")
     fr = load(path) if not problems else None
     if fr is not None:
         local = extracted(folder)

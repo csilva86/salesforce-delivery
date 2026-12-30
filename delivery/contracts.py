@@ -163,8 +163,15 @@ def rules(name: str, data: dict) -> list[str]:
     return out
 
 
-def trace(client_dir: Path) -> list[str]:
-    """Check the chain chunk -> requirement -> design -> rule -> gap in one client folder."""
+STAGES = ("chunks", "fr", "design", "yaml", "gaps")
+
+
+def trace(client_dir: Path, upto: str = "gaps") -> list[str]:
+    """Check the chain chunk -> requirement -> design -> rule -> gap in one client folder.
+
+    `upto` stops the chain at one file: the extraction checks only chunks and requirements
+    ("fr"), because a design written before new requirements is simply out of date, and
+    /design replaces it."""
     client_dir = Path(client_dir)
     req = client_dir / "requisitos"
     files = {
@@ -174,6 +181,7 @@ def trace(client_dir: Path) -> list[str]:
         "yaml": req / "requirements.yaml",
         "gaps": client_dir / "avaliacao" / "gaps.json",
     }
+    files = {k: v for k, v in files.items() if STAGES.index(k) <= STAGES.index(upto)}
     out: list[str] = []
     present = {k: p for k, p in files.items() if p.exists()}
     for p in present.values():
