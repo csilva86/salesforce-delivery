@@ -33,7 +33,7 @@ trying to do.
 | **G4** | **One client per run** | Only the active client's folder is reachable. Another client's folder, or the workspace root, is blocked. |
 | **G5** | **Each engine with the least privilege** | Requirements never touches an org (every `sf`/`sfdx` is blocked here). Assessment only reads the org; Construction only validates (their own hooks). |
 | **G6** | **Never production** | Every org passes a gate that refuses production (in the engines; the client sandbox alias gets a gate in M4). |
-| **G7** | **A person decides** | The four decision points are human (decision 1 is `design.py approve`, blocked for agents); so are commits, pushes, merges and deploys. git and gh are read-only for agents. |
+| **G7** | **A person decides** | The four decision points are human (`design.py approve`, `deliver.py choose`, `deliver.py deployed`, `deliver.py send`, all blocked for agents); so are commits, pushes, merges and deploys. git and gh are read-only for agents. |
 | **G8** | **No invented features** | A design option or choice is a feature id from `catalog/features.yaml`, offered to that batch; `design.py check` refuses anything else. If nothing fits, the item goes to a person. |
 | **G9** | **Cost under control** | A token budget per stage in `run-state.json`; the run stops and asks when a stage passes it. |
 
@@ -55,11 +55,12 @@ or org data into commits, PRs, issues or docs.
 .claude/hooks/guard_delivery.py   guardrail hook (tests: tests/test_guard.py)
 .claude/settings.json             hook wiring + deny list
 .claude/agents/                   req-extractor (Haiku), req-consolidator (Sonnet), solution-architect (Sonnet),
-                                  solution-decider (Opus), solution-reviewer (Sonnet)
+                                  solution-decider (Opus), solution-reviewer (Sonnet), client-reporter (Sonnet)
 .claude/skills/extract/           /extract: the M2 conductor (docs/extraction.md)
 .claude/skills/design/            /design: the M3 conductor (docs/design.md)
+.claude/skills/delivery/          /delivery: the whole client, end to end (docs/delivery.md)
 .claude/skills/<agent skills>/    extract-requirements, consolidate-requirements, map-to-salesforce,
-                                  decide-tradeoffs, review-solution
+                                  decide-tradeoffs, review-solution, write-client-report
 catalog/features.yaml             the Salesforce features a design may use (G8), with sources
 delivery/contracts.py             schema validation and the traceability chain
 delivery/reader.py                docx, pdf (text or OCR), xlsx, md -> segments -> chunks
@@ -71,6 +72,8 @@ scripts/ingest.py                 human only: read + anonymise, approve the revi
 scripts/restore.py                human only: real names back, into entrega/
 scripts/extract.py                plan batches, check results, finalize, score (active client only)
 scripts/design.py                 plan, check, merge, finalize, score; approve is human only (decision 1)
+scripts/deliver.py                status, close, report-check; choose, deployed, send are human only (decisions 2-4)
+scripts/engines.py                check the engines at their tags; set is human only
 delivery/catalog.py, oa_rules.py  catalog slices and age; the rule types Org Assessment runs
 scripts/validate_contracts.py     validate files, or --trace a whole client folder
 scripts/check_no_client_data.py   G1 net, run in CI
@@ -93,7 +96,8 @@ python scripts/extract.py status | plan | check | finalize | reconsolidate   # a
 python scripts/design.py plan | check | merge | finalize                     # around /design (active client)
 ```
 
-Start an extraction with `/extract` (`.claude/skills/extract/SKILL.md`), then the design with
+Start a client end to end with `/delivery` (`.claude/skills/delivery/SKILL.md`); or
+start an extraction with `/extract` (`.claude/skills/extract/SKILL.md`), then the design with
 `/design` (`.claude/skills/design/SKILL.md`).
 
 ## Conventions
