@@ -10,7 +10,7 @@ changes, the CI of the producer and of the consumer fails before a run does.
 | `requisitos/functional-requirements.json` | `req-consolidator` (M2) | `solution-architect` | Functional requirements, each with the chunks it came from and the extractor items it merged; conflicts, questions and dropped items |
 | `requisitos/solution-design.json` | `design.py merge` from `solution-architect`, `solution-decider`, `solution-reviewer` (M3) | consultant (decision 1), `design.py approve` | Per requirement: technical requirement, options from the catalog, choice, rationale, licenses, limits, hard flag, the Org Assessment checks, review |
 | `requisitos/requirements.yaml` | `design.py approve`, from the approved design (M3) | Org Assessment | Business rules and checks in Org Assessment's format, plus `origin` (the requirements behind each rule) |
-| `avaliacao/gaps.json` | Org Assessment | consultant (decision 2), pipeline | Gaps with evidence and the rule they belong to |
+| `avaliacao/gaps.json` | Org Assessment (`avaliacao/reports/<alias>/<ts>/gaps.json`; `deliver.py choose` copies the one of decision 2 here) | consultant (decision 2), pipeline | Gaps with evidence and the rule they belong to |
 | `run-state.json` | orchestrator scripts | orchestrator | Stage, the four decisions, the token budget and the cost per step |
 
 Inside the requirements engine, two more files have schemas (M2):

@@ -202,7 +202,7 @@ def check_batch(batch_path: Path) -> list[str]:
     return out
 
 
-def cmd_check() -> tuple[bool, str]:
+def cmd_check(record: bool = True) -> tuple[bool, str]:
     folder = active_folder()
     batches = sorted(extraction_dir(folder).glob("batch-[0-9][0-9].json"))
     if not batches:
@@ -221,7 +221,8 @@ def cmd_check() -> tuple[bool, str]:
     if redo:
         lines.append(f"Redo batches: {', '.join(redo)} (each at most once more; then stop and tell the consultant).")
         return False, "\n".join(lines)
-    state.set_stage(folder, "consolidate")
+    if record:
+        state.set_stage(folder, "consolidate")
     lines.append("All batches OK. Next: req-consolidator writes requisitos/functional-requirements.json.")
     return True, "\n".join(lines)
 
@@ -237,9 +238,10 @@ def extracted(folder: Path) -> dict[str, dict]:
     return out
 
 
-def cmd_finalize() -> tuple[bool, str]:
+def cmd_finalize(record: bool = True) -> tuple[bool, str]:
+    """With record=False (deliver.py status), only checks: the run's stage is left alone."""
     folder = active_folder()
-    ok, msg = cmd_check()
+    ok, msg = cmd_check(record)
     if not ok:
         return False, msg
     chunks = approved_chunks(folder)
@@ -321,7 +323,8 @@ def cmd_finalize() -> tuple[bool, str]:
             problems.append(f"{lid}: neither merged into a requirement nor dropped with a reason")
     if problems:
         return False, "functional-requirements.json: FAIL\n" + "\n".join(f"  - {p}" for p in problems)
-    state.set_stage(folder, "design")
+    if record:
+        state.set_stage(folder, "design")
     open_q = [q for q in fr["questions"] if not q["answer"]]
     from_answers = [r["id"] for r in fr["requirements"] if r.get("from_answers")]
     return True, (f"functional-requirements.json: OK. {len(fr['requirements'])} requirements, "

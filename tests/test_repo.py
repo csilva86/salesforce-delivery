@@ -40,7 +40,9 @@ def test_deny_list_backs_the_hook():
     for rule in ("Bash(sf:*)", "Bash(git push:*)", "Bash(gh pr merge:*)", "WebFetch", "WebSearch",
                  "Write(.claude/**)", "Write(delivery.local.json)", "Bash(python scripts/client.py use:*)",
                  "Bash(python scripts/ingest.py:*)", "Bash(python scripts/restore.py:*)",
-                 "Bash(python scripts/design.py approve:*)"):
+                 "Bash(python scripts/design.py approve:*)", "Bash(python scripts/deliver.py choose:*)",
+                 "Bash(python scripts/deliver.py deployed:*)", "Bash(python scripts/deliver.py send:*)",
+                 "Bash(python scripts/client.py org:*)", "Bash(python scripts/engines.py set:*)"):
         assert rule in deny
 
 
@@ -110,7 +112,7 @@ def test_agents_use_the_model_in_the_config_and_only_read_and_write():
     cfg = json.loads((ROOT / "delivery.config.json").read_text(encoding="utf-8"))["models"]
     agents = sorted((ROOT / ".claude" / "agents").glob("*.md"))
     assert {p.stem for p in agents} == {"req-extractor", "req-consolidator", "solution-architect",
-                                        "solution-decider", "solution-reviewer"}
+                                        "solution-decider", "solution-reviewer", "client-reporter"}
     for path in agents:
         meta = frontmatter(path)
         assert meta["name"] == path.stem
@@ -119,7 +121,7 @@ def test_agents_use_the_model_in_the_config_and_only_read_and_write():
         body = path.read_text(encoding="utf-8")
         skill = {"req-extractor": "extract-requirements", "req-consolidator": "consolidate-requirements",
                  "solution-architect": "map-to-salesforce", "solution-decider": "decide-tradeoffs",
-                 "solution-reviewer": "review-solution"}[path.stem]
+                 "solution-reviewer": "review-solution", "client-reporter": "write-client-report"}[path.stem]
         assert f".claude/skills/{skill}/SKILL.md" in body
         assert (ROOT / ".claude" / "skills" / skill / "SKILL.md").exists()
 
@@ -151,3 +153,21 @@ def test_conductors_never_read_or_offer_to_write_requirements():
     assert "python scripts/extract.py reconsolidate" in extract_skill and "Mode: reconsolidate" in extract_skill
     consolidator = (ROOT / ".claude" / "skills" / "consolidate-requirements" / "SKILL.md").read_text(encoding="utf-8")
     assert "## Reconsolidation" in consolidator and "never edit an answer" in consolidator
+
+
+def test_the_delivery_skill_hands_engines_over_and_leaves_every_decision_to_a_person():
+    text = (ROOT / ".claude" / "skills" / "delivery" / "SKILL.md").read_text(encoding="utf-8")
+    never = text.split("## What you never do")[1].split("## 1.")[0]
+    for decision in ("`design.py approve` (1)", "`deliver.py choose` (2)", "`deliver.py deployed` (3)",
+                     "`deliver.py send` (4)", "Run Org Assessment or the pipeline from here"):
+        assert decision in never
+    for needed in ("python scripts/deliver.py status", "python scripts/engines.py check",
+                   "python scripts/deliver.py close", "python scripts/deliver.py report-check"):
+        assert needed in text
+
+
+def test_engines_are_pinned_at_tags():
+    cfg = json.loads((ROOT / "delivery.config.json").read_text(encoding="utf-8"))["engines"]
+    for name in ("org-assessment", "salesforce-dev-pipeline"):
+        assert re.fullmatch(r"v\d+\.\d+\.\d+", cfg[name]["tag"]), name
+        assert "contracts/gaps.schema.json" in cfg[name]["needs"]

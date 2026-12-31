@@ -9,15 +9,14 @@ the least privilege it needs, and stops at four points for a person to decide.
 > model sees only anonymised text, and nothing starts before the client authorises AI processing.
 > This repository holds only code, schemas, tests and a fictitious example.
 
-**Status:** M3 (catalog and design) is complete: `/design` maps each requirement to Salesforce
-features from a curated catalog, with `solution-architect` (Sonnet) in parallel, `solution-decider`
-(Opus) only for the hard items and an independent `solution-reviewer` (Sonnet); the consultant's
-approval writes the `requirements.yaml` Org Assessment runs ([docs/design.md](docs/design.md); first real
-run, findings included, in [docs/evidence](docs/evidence/design-2026-12-29.md)).
-Before it: `/extract` finds the requirements, each with its source sentence
-([docs/extraction.md](docs/extraction.md), first real run in
-[docs/evidence](docs/evidence/extraction-2026-12-29.md)); documents are read and anonymised on the
-machine ([docs/anonymisation.md](docs/anonymisation.md)); M0 laid the guardrails and the contracts.
+**Status:** M4 is under way. The engines are ready: [Org Assessment](https://github.com/csilva86/org-assessment)
+and the [pipeline](https://github.com/csilva86/salesforce-dev-pipeline) are pinned at `v1.0.0`, refuse
+production, seal client folders and test against the product's gaps contract; `/delivery` walks a client
+through the four decision points ([docs/delivery.md](docs/delivery.md)). The end-to-end run on a real org
+(M4.4) comes next. Before it: `/design` maps each requirement to a curated catalog with an independent
+review ([docs/design.md](docs/design.md)); `/extract` finds the requirements, each with its source sentence
+([docs/extraction.md](docs/extraction.md)); documents are read and anonymised on the machine
+([docs/anonymisation.md](docs/anonymisation.md)). Real runs are in [docs/evidence](docs/evidence).
 
 ## How it works
 
@@ -54,7 +53,7 @@ $ type C:\Users\you\Clientes\acme\entrada\contrato.docx
 [guard_delivery] BLOCKED: G2: entrada/, privado/, entrega/ and the anonymisation map are sealed for agents. The product's scripts read them; run those scripts by client name, not by path.
 
 $ python scripts/client.py use beta
-[guard_delivery] BLOCKED: G3: only a person runs `scripts/client.py init|new|use` (workspace, new client, active client). Ask the human to run it in their own terminal.
+[guard_delivery] BLOCKED: G3: only a person runs `scripts/client.py init|new|use|org` and `scripts/engines.py set` (workspace, client, active client, its org, the engines). Ask the human to run it in their own terminal.
 
 $ sf data query -q "SELECT Id FROM Account"
 [guard_delivery] BLOCKED: G5: the requirements engine never touches an org. Org reads are Org Assessment's job.
@@ -110,6 +109,10 @@ A real client starts with [docs/setup.md](docs/setup.md).
 - [x] M3.1 · Answers: the consultant's answers reach the requirements (reconsolidation) and the design; stricter conductors; an out-of-date design never blocks the extraction and is never approved
 - [x] M3.3 · Lessons of the first real design: scheduled paths and business hours in the catalog, evaluation set corrected
 - [ ] M4 · End to end: `/delivery`, the engines pinned by tag, the pipeline's client mode
+    - [x] M4.1 · Org Assessment v1.0.0: org gate (never production), sealed client folders, client mode, gaps contract, CI
+    - [x] M4.2 · Pipeline v1.0.0: org gate, the client's private construction repository, sealed client folders, gaps contract
+    - [x] M4.3 · `/delivery`: status, decisions 2 to 4, engines checked at their tags, closing proof, client report
+    - [ ] M4.4 · The fictitious example end to end on a real Developer org
 - [ ] M5 · Models and cost: evaluation set, model per agent, batch size, cost cap
 - [ ] M6 · Showcase and guide: the site, the user guide and the build story
 

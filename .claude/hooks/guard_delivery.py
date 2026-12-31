@@ -65,11 +65,13 @@ NETWORK_TOOL = re.compile(
 )
 PY_NETWORK = re.compile(r"\b(urllib|requests|httpx|http\.client|socket|smtplib|aiohttp)\b")
 SEALED_WORD = re.compile(r"(?<![\w-])(entrada|privado|entrega|mapa\.json)(?![\w-])", re.I)
-HUMAN_ONLY = re.compile(r"client(?:\.py)?\b[^\n;&|]*?\b(init|new|use)\b", re.I)
+HUMAN_ONLY = re.compile(r"client(?:\.py)?\b[^\n;&|]*?\b(init|new|use|org)\b"
+                        r"|engines(?:\.py)?\b[^\n;&|]*?\bset\b", re.I)
 # ingest.py opens entrada/ and privado/; restore.py writes real names into entrega/ (G2).
 HUMAN_ONLY_SCRIPTS = re.compile(r"(?<![\w-])(ingest|restore)(?:\.py)?(?![\w-])", re.I)
 # The four decision points are the consultant's (G7): decision 1 is `design.py approve`.
-HUMAN_DECISIONS = re.compile(r"design(?:\.py)?\b[^\n;&|]*?\bapprove\b", re.I)
+HUMAN_DECISIONS = re.compile(r"design(?:\.py)?\b[^\n;&|]*?\bapprove\b"
+                             r"|deliver(?:\.py)?\b[^\n;&|]*?\b(choose|deployed|send)\b", re.I)
 SECRET_PATH = re.compile(
     r"(?:^|[\s/\\\"'=])(?:\.sfdx?|\.sf|\.ssh|\.aws)(?:[/\\]|$|\s)"
     r"|(?:^|[\s/\\\"'=])\.env(?:\.[\w.-]+)?(?:$|\s|[\"'])"
@@ -344,14 +346,15 @@ def check_shell(command: object) -> None:
     if SECRET_PATH.search(command):
         block("CLI auth files, keys and .env files are off limits.")
     if HUMAN_ONLY.search(command):
-        block("G3: only a person runs `scripts/client.py init|new|use` (workspace, new client, active client). "
-              "Ask the human to run it in their own terminal.")
+        block("G3: only a person runs `scripts/client.py init|new|use|org` and `scripts/engines.py set` (workspace, "
+              "client, active client, its org, the engines). Ask the human to run it in their own terminal.")
     if HUMAN_ONLY_SCRIPTS.search(command):
         block("G2: `scripts/ingest.py` and `scripts/restore.py` open the original document, the anonymisation map "
               "and the real names. Only a person runs them, in their own terminal.")
     if HUMAN_DECISIONS.search(command):
-        block("G7: `design.py approve` records decision 1 (the solution design) and writes requirements.yaml. "
-              "Only the consultant runs it, in their own terminal.")
+        block("G7: the four decision points are the consultant's: `design.py approve` (1), `deliver.py choose` (2), "
+              "`deliver.py deployed` (3) and `deliver.py send` (4). Only the consultant runs them, in their own "
+              "terminal.")
     if SF_MENTION.search(command):
         block("G5: the requirements engine never touches an org. Org reads are Org Assessment's job.")
     if NETWORK_TOOL.search(command) or PY_NETWORK.search(command):

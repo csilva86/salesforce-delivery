@@ -4,10 +4,11 @@
     python scripts/client.py init <folder>      # human only: where client folders live
     python scripts/client.py new <client>       # human only: create a client folder
     python scripts/client.py use <client>       # human only: the client of the next run
+    python scripts/client.py org <alias>        # human only: the active client's org (a sandbox)
     python scripts/client.py status             # workspace, active client, authorisation
     python scripts/client.py check-auth [<client>]   # G3 gate: exit 0 only when authorised
 
-`init`, `new` and `use` are blocked for agents by the hook (G3): a person
+`init`, `new`, `use` and `org` are blocked for agents by the hook (G3): a person
 decides where client data lives and which client a run works on. The
 location and the active client are kept in delivery.local.json, which is
 git-ignored.
@@ -196,6 +197,28 @@ def auth_problems(folder: Path) -> list[str]:
     return out
 
 
+ORG_ALIAS = re.compile(r"^[A-Za-z0-9_.-]+$")
+
+
+def org_alias(folder: Path) -> str | None:
+    path = folder / "config.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8")).get("org_alias")
+
+
+def cmd_org(alias: str) -> str:
+    if not ORG_ALIAS.match(alias or ""):
+        raise ClientError(f"'{alias}' is not a plain org alias (as in `sf org login web --alias <alias>`).")
+    folder = client_dir(active_client())
+    path = folder / "config.json"
+    cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    cfg["org_alias"] = alias
+    path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    return (f"{folder.name}: org {alias}. The engines check it is not production before reading "
+            "(Org Assessment) or validating (pipeline).")
+
+
 def active_client() -> str:
     name = read_config().get("activeClient")
     if not name:
@@ -232,6 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("init").add_argument("folder")
     sub.add_parser("new").add_argument("client")
     sub.add_parser("use").add_argument("client")
+    sub.add_parser("org").add_argument("alias")
     sub.add_parser("status")
     sub.add_parser("check-auth").add_argument("client", nargs="?")
     args = parser.parse_args(argv)
@@ -242,6 +266,8 @@ def main(argv: list[str] | None = None) -> int:
             print(cmd_new(args.client))
         elif args.cmd == "use":
             print(cmd_use(args.client))
+        elif args.cmd == "org":
+            print(cmd_org(args.alias))
         elif args.cmd == "status":
             print(cmd_status())
         elif args.cmd == "check-auth":

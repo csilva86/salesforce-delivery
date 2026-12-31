@@ -280,3 +280,21 @@ def test_decision_1_is_the_consultants(env):
 @pytest.mark.parametrize("cmd", ["python scripts/extract.py status", "python scripts/extract.py reconsolidate"])
 def test_the_conductor_runs_status_and_reconsolidate(env, cmd):
     allowed(env, "Bash", command=cmd)
+
+
+@pytest.mark.parametrize("cmd", ["python scripts/deliver.py choose BR-004.1 --by Claude",
+                                 "python scripts/deliver.py deployed --by Claude",
+                                 "python scripts/deliver.py send --by Claude"])
+def test_decisions_2_to_4_are_the_consultants(env, cmd):
+    blocked(env, "Bash", "G7", command=cmd)
+
+
+@pytest.mark.parametrize("cmd", ["python scripts/client.py org acme-prod", "python scripts/engines.py set org-assessment C:/x"])
+def test_the_org_and_the_engines_are_set_by_a_person(env, cmd):
+    blocked(env, "Bash", "G3", command=cmd)
+
+
+@pytest.mark.parametrize("cmd", ["python scripts/deliver.py status", "python scripts/deliver.py close",
+                                 "python scripts/deliver.py report-check", "python scripts/engines.py check"])
+def test_the_conductor_runs_the_delivery_scripts(env, cmd):
+    allowed(env, "Bash", command=cmd)

@@ -3,13 +3,23 @@
   "engines": {
     "org-assessment": {
       "repo": "https://github.com/csilva86/org-assessment",
-      "tag": null,
-      "role": "assessment: reads the org, checks requirements.yaml, writes gaps.json"
+      "tag": "v1.0.0",
+      "role": "assessment: reads the org, checks requirements.yaml, writes gaps.json",
+      "needs": [
+        "collect/gate.py",
+        ".claude/hooks/guard_client.py",
+        "contracts/gaps.schema.json"
+      ]
     },
     "salesforce-dev-pipeline": {
       "repo": "https://github.com/csilva86/salesforce-dev-pipeline",
-      "tag": null,
-      "role": "construction: gaps.json to a validated pull request"
+      "tag": "v1.0.0",
+      "role": "construction: gaps.json to a validated pull request",
+      "needs": [
+        "scripts/check_org.py",
+        ".claude/hooks/guard_client.py",
+        "contracts/gaps.schema.json"
+      ]
     }
   },
   "models": {
